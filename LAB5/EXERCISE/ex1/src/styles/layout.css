@@ -1,0 +1,180 @@
+/* Fluid, mobile-first layout. No fixed widths: containers size to the viewport
+   and the evidence grid steps 1 -> 2 -> 3 columns. */
+.app-shell {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;      /* fallback */
+    min-height: 100dvh;     /* tracks mobile browser chrome */
+}
+
+.app-header,
+.app-main {
+    width: 100%;
+    max-width: 75rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+.app-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.app-header__titles {
+    margin: 0;
+}
+
+.app-header h1 {
+    margin: 0;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.app-header p {
+    margin: 0;
+    color: var(--color-muted);
+}
+
+.app-main {
+    padding-block: 1.5rem 2.5rem;
+}
+
+.archive h2 {
+    margin: 0 0 0.25rem;
+    font-size: clamp(1.15rem, 3vw, 1.5rem);
+}
+
+.archive__tab {
+    color: var(--color-muted);
+    font-weight: 400;
+    text-transform: capitalize;
+}
+
+.evidence-grid__summary,
+.evidence-grid__empty {
+    margin: 0 0 1rem;
+    color: var(--color-muted);
+}
+
+/* Evidence grid: CSS Grid, mobile 1 col, tablet 2, desktop 3. */
+.evidence-grid__list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 40rem) {
+    .evidence-grid__list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 64rem) {
+    .evidence-grid__list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.25rem;
+    }
+}
+
+.evidence-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+    overflow-wrap: anywhere;
+}
+
+.evidence-card__title {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.evidence-card__description {
+    margin: 0;
+}
+
+.evidence-card__meta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.evidence-card__meta dt {
+    color: var(--color-muted);
+}
+
+.evidence-card__meta dd {
+    margin: 0;
+}
+
+.evidence-card footer {
+    margin-top: auto;
+}
+
+.evidence-card__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+}
+
+.pagination__pages {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pagination button {
+    border-radius: 0.5rem;
+}
+
+.pagination button[aria-current="page"] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 600;
+}
+
+.pagination button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
