@@ -2,7 +2,7 @@ import { memo } from "react";
 import { useAppDispatch, useAppState } from "../context/AppProvider";
 import { TABS, setActiveTab } from "../context/appReducer";
 
-const LABELS = { reels: "Reels", archive: "Archive" };
+const LABELS = { reels: "Reels", archive: "Archive", room: "Room" };
 
 // View switcher backed by the reducer's activeTab (no local copy of that state).
 function ViewTabs() {

@@ -4,6 +4,7 @@ import PeopleLayout from "./components/PeopleLayout";
 import ThemeToggle from "./components/ThemeToggle";
 import ViewTabs from "./components/ViewTabs";
 import ReelsFeed from "./components/ReelsFeed";
+import ChatRoom from "./components/ChatRoom";
 import EvidenceGrid, { DEFAULT_PAGE_SIZE, getTotalPages, isValidClip } from "./components/EvidenceGrid";
 import Pagination from "./components/Pagination";
 import { EVIDENCE_CLIPS } from "./data/clips";
@@ -38,7 +39,9 @@ function Dashboard() {
                 </>
             }
         >
-            {isReels ? <ReelsFeed /> : <EvidenceArchive />}
+            {isReels && <ReelsFeed />}
+            {activeTab === "archive" && <EvidenceArchive />}
+            {activeTab === "room" && <ChatRoom />}
         </PeopleLayout>
     );
 }

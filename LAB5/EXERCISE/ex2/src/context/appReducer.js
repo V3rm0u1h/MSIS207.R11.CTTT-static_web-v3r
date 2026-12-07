@@ -2,7 +2,7 @@
 // No DOM access, no side effects, never mutates `state`.
 
 export const THEMES = Object.freeze(["dark", "light"]);
-export const TABS = Object.freeze(["reels", "archive"]);
+export const TABS = Object.freeze(["reels", "archive", "room"]);
 
 export const ActionTypes = Object.freeze({
     TOGGLE_THEME: "TOGGLE_THEME",

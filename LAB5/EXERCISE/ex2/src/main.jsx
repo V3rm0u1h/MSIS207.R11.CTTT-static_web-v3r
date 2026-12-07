@@ -4,6 +4,7 @@ import App from "./App";
 import "./styles/theme.css";
 import "./styles/layout.css";
 import "./styles/reels.css";
+import "./styles/chat.css";
 
 const container = document.getElementById("root");
 if (!container) {
