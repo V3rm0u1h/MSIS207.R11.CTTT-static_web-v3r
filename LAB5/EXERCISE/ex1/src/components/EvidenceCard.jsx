@@ -1,4 +1,5 @@
 import { Fragment, useId } from "react";
+import { toSafeUrl } from "../utils/safeUrl";
 
 // Renders one archived clip. Optional fields are shown only when present;
 // nothing is invented to fill gaps. All values go through React text
@@ -7,15 +8,6 @@ import { Fragment, useId } from "react";
 const asText = (value) =>
     typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "";
 
-function toSafeUrl(value) {
-    if (typeof value !== "string" || value.trim() === "") return null;
-    try {
-        const url = new URL(value, window.location.origin);
-        return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
-    } catch {
-        return null;
-    }
-}
 
 export default function EvidenceCard({ clip }) {
     const titleId = useId();
