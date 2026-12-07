@@ -104,21 +104,19 @@ function RoomPane({ room, realtime }) {
             {!signedIn && status !== "unconfigured" && (
                 <p className="chat-empty">Sign in to see earlier messages.</p>
             )}
-            {messages.length === 0 ? (
-                <p className="chat-empty">No messages in this room yet.</p>
-            ) : (
-                <ol className="chat-messages" aria-live="polite" aria-relevant="additions">
-                    {messages.map((m) => (
-                        <li key={m._id} className="chat-message">
-                            <p className="chat-message__meta">
-                                <strong>{m.senderName}</strong>
-                                {m.createdAt && <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>}
-                            </p>
-                            <p className="chat-message__text">{m.text}</p>
-                        </li>
-                    ))}
-                </ol>
-            )}
+            {messages.length === 0 && <p className="chat-empty">No messages in this room yet.</p>}
+            {/* Always mounted so screen readers announce the first message too. */}
+            <ol className="chat-messages" tabIndex={0} aria-live="polite" aria-relevant="additions" aria-label={`Messages in ${room.label}`}>
+                {messages.map((m) => (
+                    <li key={m._id} className="chat-message">
+                        <p className="chat-message__meta">
+                            <strong>{m.senderName}</strong>
+                            {m.createdAt && <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>}
+                        </p>
+                        <p className="chat-message__text">{m.text}</p>
+                    </li>
+                ))}
+            </ol>
             <ChatComposer roomLabel={room.label} onSend={handleSend} />
         </section>
     );

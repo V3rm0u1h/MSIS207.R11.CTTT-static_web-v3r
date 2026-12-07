@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { AppProvider, useAppState } from "./context/AppProvider";
 import PeopleLayout from "./components/PeopleLayout";
 import ThemeToggle from "./components/ThemeToggle";
@@ -12,6 +12,12 @@ import { useSupportMessageMcp } from "./hooks/useSupportMessageMcp";
 import EvidenceGrid, { DEFAULT_PAGE_SIZE, getTotalPages, isValidClip } from "./components/EvidenceGrid";
 import Pagination from "./components/Pagination";
 import { EVIDENCE_CLIPS } from "./data/clips";
+
+// Dev-only simulated agent panel (code-split; dropped from production builds).
+const AgentConsole =
+    import.meta.env.DEV && import.meta.env.VITE_WEBMCP_DEV_SHIM === "true"
+        ? lazy(() => import("./components/AgentConsole"))
+        : null;
 
 function EvidenceArchive() {
     // Local UI state, numeric from the start. Everything else is derived in render.
@@ -50,7 +56,16 @@ function Dashboard() {
         >
             {isReels && <ReelsFeed />}
             {activeTab === "archive" && <EvidenceArchive />}
-            {activeTab === "room" && <ChatRoom />}
+            {activeTab === "room" && (
+                <>
+                    <ChatRoom />
+                    {AgentConsole && (
+                        <Suspense fallback={null}>
+                            <AgentConsole />
+                        </Suspense>
+                    )}
+                </>
+            )}
         </PeopleLayout>
     );
 }

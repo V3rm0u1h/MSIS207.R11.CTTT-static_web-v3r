@@ -1,6 +1,9 @@
 node_modules
 dist
+firebase-debug.log
 # Local secrets: never commit real keys (Vite loads .env, .env.local, .env.*.local)
 .env
 .env.*
 !.env.example
+# Demo/emulator-only values for the local stack (no secrets)
+!.env.stack

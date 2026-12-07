@@ -10,13 +10,20 @@ function missingPusherEnv(env = process.env) {
 
 function createPusher(env = process.env) {
   if (missingPusherEnv(env).length > 0) return null;
-  return new Pusher({
+  const options = {
     appId: env.PUSHER_APP_ID,
     key: env.PUSHER_KEY,
     secret: env.PUSHER_SECRET,
     cluster: env.PUSHER_CLUSTER,
     useTLS: true,
-  });
+  };
+  // Optional self-hosted / local Pusher-protocol endpoint (dev stack).
+  if (env.PUSHER_HOST) {
+    options.host = env.PUSHER_HOST;
+    if (env.PUSHER_PORT) options.port = env.PUSHER_PORT;
+    options.useTLS = env.PUSHER_USE_TLS === 'true';
+  }
+  return new Pusher(options);
 }
 
 module.exports = { createPusher, missingPusherEnv };

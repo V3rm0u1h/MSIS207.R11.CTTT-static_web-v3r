@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-07T17:39:01.180Z",
+  "results": [
+    {
+      "name": "Firebase modular sign-in (Auth Emulator popup)",
+      "pass": true,
+      "detail": "Lan Nguyen"
+    },
+    {
+      "name": "10 messages sent: 10 POSTs",
+      "pass": true,
+      "detail": "10 POST"
+    },
+    {
+      "name": "10 broadcasts received over the socket",
+      "pass": true,
+      "detail": "10 chat-message frames"
+    },
+    {
+      "name": "each message rendered exactly once",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no WebSocket opened during the 10 messages",
+      "pass": true,
+      "detail": "0 new; 2 at load, 1 closed by StrictMode remount"
+    },
+    {
+      "name": "exactly 1 WebSocket active after 10 messages",
+      "pass": true,
+      "detail": "browser 1 live, server 1 active"
+    },
+    {
+      "name": "server saw no extra connections during the 10 messages",
+      "pass": true,
+      "detail": "opened 20 -> 20"
+    },
+    {
+      "name": "message list is aria-live=\"polite\"",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "all visible controls >= 44x44 px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "axe (Room, signed in, 10 messages): 0 serious/critical WCAG 2.2 violations",
+      "pass": true,
+      "detail": "0 minor"
+    },
+    {
+      "name": "agent call opens a modal consent dialog",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Cancel has initial focus (safe default)",
+      "pass": true,
+      "detail": "Cancel"
+    },
+    {
+      "name": "injection text shown literally, no markup executed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "axe (consent dialog open): 0 serious/critical WCAG 2.2 violations",
+      "pass": true,
+      "detail": "0 minor"
+    },
+    {
+      "name": "Cancel/Escape: tool rejects with 'Action canceled by user'",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Cancel: 0 POST requests",
+      "pass": true,
+      "detail": "0 POST"
+    },
+    {
+      "name": "Approve: tool resolves posted:true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Approve: exactly 1 POST",
+      "pass": true,
+      "detail": "1 POST"
+    },
+    {
+      "name": "Approve: exactly 1 broadcast",
+      "pass": true,
+      "detail": "1 frames"
+    },
+    {
+      "name": "Approve: message rendered exactly once",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "still exactly 1 active WebSocket after agent message",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "searchEvidenceClips (read-only) returns clips",
+      "pass": true,
+      "detail": "2 match(es)"
+    },
+    {
+      "name": "room switch: previous socket closed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "room switch: exactly 1 active socket (new room)",
+      "pass": true,
+      "detail": "opened 4, live 1, server channels {\"room-petition\":1}"
+    },
+    {
+      "name": "leaving Room: 0 active sockets",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "axe (Reels): 0 serious/critical WCAG 2.2 violations",
+      "pass": true,
+      "detail": "0 minor"
+    },
+    {
+      "name": "no console warnings or errors",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

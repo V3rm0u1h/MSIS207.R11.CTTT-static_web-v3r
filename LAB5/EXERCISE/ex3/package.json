@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:stack": "vite --mode stack --port 5176",
+    "emulators": "npx --yes firebase-tools@15 emulators:start --only auth --project demo-ex3",
+    "e2e": "node e2e/sprint3.e2e.mjs"
   },
   "dependencies": {
     "firebase": "^13.4.0",
@@ -21,7 +24,9 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^6.1.2",
+    "axe-core": "^4.14.1",
     "jsdom": "^31.0.1",
+    "playwright-core": "^1.65.2",
     "tailwindcss": "^4.3.5",
     "vite": "^8.3.5",
     "vitest": "^5.1.2"
