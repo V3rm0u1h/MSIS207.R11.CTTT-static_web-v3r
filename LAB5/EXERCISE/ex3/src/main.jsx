@@ -11,8 +11,19 @@ if (!container) {
     throw new Error("Missing #root element in index.html");
 }
 
-createRoot(container).render(
-    <StrictMode>
-        <App />
-    </StrictMode>
-);
+const render = () =>
+    createRoot(container).render(
+        <StrictMode>
+            <App />
+        </StrictMode>
+    );
+
+// Dev-only WebMCP shim, installed before the first render so tools register.
+// The whole branch is dropped from production builds (import.meta.env.DEV).
+if (import.meta.env.DEV && import.meta.env.VITE_WEBMCP_DEV_SHIM === "true") {
+    import("./mcp/devModelContext")
+        .then(({ installDevModelContext }) => installDevModelContext())
+        .finally(render);
+} else {
+    render();
+}

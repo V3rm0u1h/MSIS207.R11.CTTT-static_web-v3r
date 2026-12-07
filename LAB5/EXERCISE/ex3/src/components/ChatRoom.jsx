@@ -5,11 +5,9 @@ import ChatComposer from "./ChatComposer";
 import { useAuth } from "../context/AuthProvider";
 import { fetchMessages, postMessage } from "../api/messagesApi";
 
-export const ROOMS = Object.freeze([
-    { id: "general", label: "General" },
-    { id: "handcam", label: "Handcam telemetry" },
-    { id: "petition", label: "Petition" }
-]);
+import { ROOMS } from "../data/rooms";
+
+export { ROOMS };
 
 // Typeguard for broadcast payloads: anything malformed is dropped.
 export function toMessage(data) {

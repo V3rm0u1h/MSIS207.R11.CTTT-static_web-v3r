@@ -8,6 +8,7 @@ import ChatRoom from "./components/ChatRoom";
 import AuthButton from "./components/AuthButton";
 import { AuthProvider } from "./context/AuthProvider";
 import { useEvidenceMcp } from "./hooks/useEvidenceMcp";
+import { useSupportMessageMcp } from "./hooks/useSupportMessageMcp";
 import EvidenceGrid, { DEFAULT_PAGE_SIZE, getTotalPages, isValidClip } from "./components/EvidenceGrid";
 import Pagination from "./components/Pagination";
 import { EVIDENCE_CLIPS } from "./data/clips";
@@ -32,6 +33,7 @@ function Dashboard() {
 
     // WebMCP tools for browser agents (registered once for the whole dashboard).
     useEvidenceMcp();
+    useSupportMessageMcp();
 
     return (
         <PeopleLayout
