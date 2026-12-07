@@ -2,6 +2,9 @@ import { createContext, useContext, useReducer } from "react";
 import { appReducer, initialState } from "./appReducer";
 
 // Split contexts: components that only dispatch never re-render on state changes.
+// The dispatch value is the stable function from useReducer, so AppDispatchContext
+// consumers are never notified. State is never mirrored into local state or
+// synced via useEffect; consumers read it straight from AppStateContext.
 export const AppStateContext = createContext(null);
 export const AppDispatchContext = createContext(null);
 

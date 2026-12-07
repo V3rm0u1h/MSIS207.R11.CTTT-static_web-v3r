@@ -15,6 +15,11 @@ export const initialState = Object.freeze({
     activeTab: "reels"
 });
 
+// Action creators: components dispatch plain, serialisable objects.
+export const toggleTheme = () => ({ type: ActionTypes.TOGGLE_THEME });
+export const setTheme = (theme) => ({ type: ActionTypes.SET_THEME, payload: theme });
+export const setActiveTab = (tab) => ({ type: ActionTypes.SET_ACTIVE_TAB, payload: tab });
+
 const isTheme = (value) => typeof value === "string" && THEMES.includes(value);
 const isTab = (value) => typeof value === "string" && TABS.includes(value);
 
@@ -25,6 +30,8 @@ export function appReducer(state, action) {
     }
 
     switch (action.type) {
+        // Theme cases only compute the next value. The DOM attribute is
+        // rendered by React (data-theme={state.theme}); no document/body access here.
         case ActionTypes.TOGGLE_THEME:
             return { ...state, theme: state.theme === "dark" ? "light" : "dark" };
 
