@@ -239,3 +239,76 @@
         transition: none;
     }
 }
+
+/* ---------- PRD 04: endorsement counter ---------- */
+
+.reel-controls__endorse {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.reel-controls__button--endorse {
+    border-color: #ff8a80;
+    background: rgb(198 40 40 / 0.85);
+}
+
+.reel-controls__button--endorse:hover {
+    background: rgb(198 40 40 / 1);
+}
+
+.reel-controls__button[aria-disabled="true"] {
+    cursor: progress;
+    opacity: 0.7;
+    transform: none;
+}
+
+.reel-controls__count {
+    min-width: 48px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+    font-variant-numeric: tabular-nums;
+}
+
+.reel-card__error {
+    position: absolute;
+    right: 5rem;           /* clears the 48px control column */
+    left: 0.75rem;
+    bottom: 13.5rem;
+    z-index: 3;
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: #8e0000;
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+}
+
+.reels-empty {
+    flex-direction: column;
+    gap: 1rem;
+    text-align: center;
+}
+
+.reels-retry {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5rem 1.25rem;
+    border: 1px solid var(--color-control-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.reels-retry:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+}

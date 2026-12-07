@@ -6,7 +6,7 @@ import ViewTabs from "./components/ViewTabs";
 import ReelsFeed from "./components/ReelsFeed";
 import EvidenceGrid, { DEFAULT_PAGE_SIZE, getTotalPages, isValidClip } from "./components/EvidenceGrid";
 import Pagination from "./components/Pagination";
-import { EVIDENCE_CLIPS, REEL_CLIPS } from "./data/clips";
+import { EVIDENCE_CLIPS } from "./data/clips";
 
 function EvidenceArchive() {
     // Local UI state, numeric from the start. Everything else is derived in render.
@@ -38,7 +38,7 @@ function Dashboard() {
                 </>
             }
         >
-            {isReels ? <ReelsFeed clips={REEL_CLIPS} /> : <EvidenceArchive />}
+            {isReels ? <ReelsFeed /> : <EvidenceArchive />}
         </PeopleLayout>
     );
 }

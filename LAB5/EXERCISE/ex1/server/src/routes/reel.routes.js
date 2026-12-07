@@ -3,6 +3,12 @@ const Reel = require('../models/Reel');
 
 const router = express.Router();
 
+// Reel list for the frontend feed, including each reel's authoritative count.
+router.get('/api/v2/reels', async (req, res) => {
+  const reels = await Reel.find().sort({ _id: 1 });
+  res.json(reels);
+});
+
 // Atomic endorsement (PRD 03 §4.3). $inc is applied by MongoDB in a single
 // document update, so concurrent requests can never overwrite each other;
 // there is no read-modify-write in application code.

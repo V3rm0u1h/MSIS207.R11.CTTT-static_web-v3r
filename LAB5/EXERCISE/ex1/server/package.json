@@ -11,7 +11,8 @@
     "dev": "node --watch src/server.js",
     "dev:memory": "node src/scripts/devMemory.js",
     "seed": "node src/scripts/seed.js",
-    "test": "jest --runInBand --verbose"
+    "test": "jest --runInBand --verbose",
+    "stress": "node src/scripts/stress.js"
   },
   "jest": {
     "testEnvironment": "node",

@@ -1,6 +1,7 @@
 import { memo, useEffect, useId, useRef } from "react";
 import { toSafeUrl } from "../utils/safeUrl";
 import { useMediaFlag } from "../hooks/useMediaFlag";
+import { useEndorsement } from "../hooks/useEndorsement";
 
 const asText = (value) => (typeof value === "string" ? value.trim() : "");
 const PLAY_EVENTS = ["play", "pause", "emptied"];
@@ -22,6 +23,10 @@ function ReelCard({ clip, index, total }) {
     // Derived from the element itself, not mirrored into useState.
     const paused = useMediaFlag(videoRef, "paused", PLAY_EVENTS);
     const muted = useMediaFlag(videoRef, "muted", VOLUME_EVENTS);
+
+    // Count shown is always the server's value; nothing is incremented locally.
+    const { count, pending, error, endorse } = useEndorsement(clip.clip_id, clip.endorsements);
+    const countLabel = `${count} ${count === 1 ? "endorsement" : "endorsements"}`;
 
     // One observer per card, created once and disconnected on unmount.
     useEffect(() => {
@@ -90,8 +95,25 @@ function ReelCard({ clip, index, total }) {
                 {source && <p className="reel-card__source">Source: {source}</p>}
             </header>
 
-            {src && (
-                <menu className="reel-controls" aria-label={`Playback controls for ${title}`}>
+            <menu className="reel-controls" aria-label={`Actions for ${title}`}>
+                <li className="reel-controls__endorse">
+                    <button
+                        type="button"
+                        className="reel-controls__button reel-controls__button--endorse"
+                        onClick={endorse}
+                        aria-disabled={pending}
+                        aria-busy={pending}
+                        aria-label={`Endorse ${title}`}
+                        aria-describedby={`${captionId}-count`}
+                    >
+                        <span aria-hidden="true">{pending ? "…" : "✊"}</span>
+                    </button>
+                    <output id={`${captionId}-count`} className="reel-controls__count" aria-live="polite">
+                        <span aria-hidden="true">{count}</span>
+                        <span className="visually-hidden">{countLabel}</span>
+                    </output>
+                </li>
+                {src && (
                     <li>
                         <button
                             type="button"
@@ -102,6 +124,8 @@ function ReelCard({ clip, index, total }) {
                             <span aria-hidden="true">{paused ? "▶" : "❚❚"}</span>
                         </button>
                     </li>
+                )}
+                {src && (
                     <li>
                         <button
                             type="button"
@@ -113,7 +137,10 @@ function ReelCard({ clip, index, total }) {
                             <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span>
                         </button>
                     </li>
-                </menu>
+                )}
+            </menu>
+            {error && (
+                <p className="reel-card__error" role="alert">{error}</p>
             )}
         </article>
     );

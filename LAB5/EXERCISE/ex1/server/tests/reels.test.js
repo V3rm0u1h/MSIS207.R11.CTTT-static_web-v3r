@@ -47,6 +47,27 @@ describe('Reel schema', () => {
   });
 });
 
+describe('GET /api/v2/reels', () => {
+  test('lists every reel with clip_id and its current count', async () => {
+    await Reel.updateOne({ _id: 'demo-2' }, { $inc: { endorsements: 3 } });
+    const res = await request(app).get('/api/v2/reels');
+    expect(res.status).toBe(200);
+    expect(res.body.map((r) => r.clip_id)).toEqual(['demo-1', 'demo-2', 'demo-3', 'demo-4']);
+    expect(res.body[1].endorsements).toBe(3);
+  });
+
+  test('a failing query reaches the error middleware via Express 5 async handling', async () => {
+    const spy = jest.spyOn(Reel, 'find').mockImplementationOnce(() => ({
+      sort: () => Promise.reject(new Error('db down')),
+    }));
+    const quiet = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await request(app).get('/api/v2/reels');
+    expect(res.status).toBe(500);
+    spy.mockRestore();
+    quiet.mockRestore();
+  });
+});
+
 describe('PATCH /api/v2/reels/:id/endorse', () => {
   test('increments by 1 and returns the updated document', async () => {
     const res = await request(app).patch('/api/v2/reels/demo-1/endorse');
