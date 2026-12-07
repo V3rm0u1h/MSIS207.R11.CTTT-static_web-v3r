@@ -1,7 +1,9 @@
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useRealtimeRoom } from "../hooks/useRealtimeRoom";
 import { isRealtimeConfigured } from "../lib/realtimeConfig";
 import ChatComposer from "./ChatComposer";
+import { useAuth } from "../context/AuthProvider";
+import { fetchMessages, postMessage } from "../api/messagesApi";
 
 export const ROOMS = Object.freeze([
     { id: "general", label: "General" },
@@ -45,13 +47,49 @@ function RoomSubscription({ roomId, onMessage }) {
 // message list and lets the hook clean up the old channel first.
 function RoomPane({ room, realtime }) {
     const headingId = useId();
+    const { status, getIdToken } = useAuth();
+    const signedIn = status === "signed-in";
     const [messages, setMessages] = useState([]);
+    const [history, setHistory] = useState({ state: "idle", error: null });
 
     // Stable and state-free: functional update, so capturing it once is safe.
     const handleMessage = useCallback((data) => {
         const message = toMessage(data);
         if (message) setMessages((current) => mergeMessages(current, [message]));
     }, []);
+
+    // History is token-protected: load it once signed in (synchronises with
+    // the network only; aborted when the room or auth state changes).
+    useEffect(() => {
+        if (!signedIn) return undefined;
+        const controller = new AbortController();
+        setHistory({ state: "loading", error: null });
+        getIdToken()
+            .then((token) => fetchMessages(room.id, token, { signal: controller.signal }))
+            .then((docs) => {
+                setMessages((current) => mergeMessages(current, docs.map(toMessage).filter(Boolean)));
+                setHistory({ state: "ready", error: null });
+            })
+            .catch((err) => {
+                if (err.name !== "AbortError") setHistory({ state: "error", error: err.message });
+            });
+        return () => controller.abort();
+    }, [room.id, signedIn, getIdToken]);
+
+    // Server-confirmed send. With realtime on, the message appears when the
+    // change-stream broadcast arrives (same order for every client); without
+    // it, the confirmed document from the API is shown directly.
+    const handleSend = useCallback(
+        async (text) => {
+            const token = await getIdToken();
+            const doc = await postMessage(room.id, text, token);
+            if (!realtime) {
+                const message = toMessage(doc);
+                if (message) setMessages((current) => mergeMessages(current, [message]));
+            }
+        },
+        [room.id, realtime, getIdToken]
+    );
 
     return (
         <section className="chat-pane" aria-labelledby={headingId}>
@@ -62,6 +100,11 @@ function RoomPane({ room, realtime }) {
                 <p className="chat-notice" role="status">
                     Realtime not configured. Set VITE_PUSHER_KEY and VITE_PUSHER_CLUSTER in .env.local.
                 </p>
+            )}
+            {history.state === "loading" && <p className="chat-empty" role="status">Loading history…</p>}
+            {history.state === "error" && <p className="chat-error" role="alert">Couldn’t load history: {history.error}</p>}
+            {!signedIn && status !== "unconfigured" && (
+                <p className="chat-empty">Sign in to see earlier messages.</p>
             )}
             {messages.length === 0 ? (
                 <p className="chat-empty">No messages in this room yet.</p>
@@ -78,7 +121,7 @@ function RoomPane({ room, realtime }) {
                     ))}
                 </ol>
             )}
-            <ChatComposer roomLabel={room.label} />
+            <ChatComposer roomLabel={room.label} onSend={handleSend} />
         </section>
     );
 }

@@ -40,7 +40,7 @@ messageStream.on('change', async (change) => {
 
 - Only `insert` events are broadcast. Updates and deletes are ignored.
 - A failed `pusher.trigger` is logged and never crashes the process (no unhandled rejection).
-- If the stream errors, it restarts with back-off and resumes from the last resume token, so no inserts are lost.
+- The driver resumes on its own after transient network errors. If the stream still errors, it restarts with back-off and **catches up**: inserts with an `_id` newer than the last one broadcast are re-broadcast. The required `watch` call takes no options, so resume tokens can't be passed; clients de-duplicate by `_id`, so any overlap is harmless.
 - Shutdown closes the stream before the database connection.
 - The stream only starts when the Pusher variables (`PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER`) are present. Otherwise the server warns and runs without broadcasting.
 - Change streams need a replica set. `dev:memory` starts a single-node replica set.
@@ -70,7 +70,7 @@ messageStream.on('change', async (change) => {
 
 - `server/changeStream.js` contains the required code.
 - An insert produces exactly one `room-<roomId>` / `chat-message` event with `_id`, `text`, `senderName` and `createdAt`.
-- The stream survives trigger failures and resumes after errors.
+- The stream survives trigger failures, restarts after errors and catches up on missed inserts.
 - The frontend shows history plus live messages without duplicates.
 - The report documents how to run the stack and the verification evidence.
 
