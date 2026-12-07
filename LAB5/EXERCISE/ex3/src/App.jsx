@@ -1,0 +1,60 @@
+import { useState } from "react";
+import { AppProvider, useAppState } from "./context/AppProvider";
+import PeopleLayout from "./components/PeopleLayout";
+import ThemeToggle from "./components/ThemeToggle";
+import ViewTabs from "./components/ViewTabs";
+import ReelsFeed from "./components/ReelsFeed";
+import ChatRoom from "./components/ChatRoom";
+import AuthButton from "./components/AuthButton";
+import { AuthProvider } from "./context/AuthProvider";
+import EvidenceGrid, { DEFAULT_PAGE_SIZE, getTotalPages, isValidClip } from "./components/EvidenceGrid";
+import Pagination from "./components/Pagination";
+import { EVIDENCE_CLIPS } from "./data/clips";
+
+function EvidenceArchive() {
+    // Local UI state, numeric from the start. Everything else is derived in render.
+    const [page, setPage] = useState(1);
+    const totalPages = getTotalPages(EVIDENCE_CLIPS.filter(isValidClip).length, DEFAULT_PAGE_SIZE);
+
+    return (
+        <section className="archive" aria-labelledby="archive-heading">
+            <h2 id="archive-heading">Evidence archive</h2>
+            <EvidenceGrid clips={EVIDENCE_CLIPS} page={page} pageSize={DEFAULT_PAGE_SIZE} />
+            <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        </section>
+    );
+}
+
+function Dashboard() {
+    const { activeTab } = useAppState();
+    const isReels = activeTab === "reels";
+
+    return (
+        <PeopleLayout
+            title="#JusticeForHimassTanVuu"
+            subtitle="Evidence Dashboard"
+            immersive={isReels}
+            actions={
+                <>
+                    <ViewTabs />
+                    <AuthButton />
+                    <ThemeToggle />
+                </>
+            }
+        >
+            {isReels && <ReelsFeed />}
+            {activeTab === "archive" && <EvidenceArchive />}
+            {activeTab === "room" && <ChatRoom />}
+        </PeopleLayout>
+    );
+}
+
+export default function App() {
+    return (
+        <AppProvider>
+            <AuthProvider>
+                <Dashboard />
+            </AuthProvider>
+        </AppProvider>
+    );
+}

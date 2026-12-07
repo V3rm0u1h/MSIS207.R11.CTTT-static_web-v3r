@@ -1,0 +1,189 @@
+/* Live rooms (Exercise 2). Fluid, theme-token based. */
+.chat h2 {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.15rem, 3vw, 1.5rem);
+}
+
+.chat-rooms ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.chat-rooms__button,
+.chat-composer__send,
+.auth-button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--color-control-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.chat-rooms__button[aria-current="page"] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 600;
+}
+
+.chat-rooms__button:focus-visible,
+.chat-composer__send:focus-visible,
+.chat-composer__input:focus-visible,
+.auth-button:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.chat-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+}
+
+.chat-pane__title {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.chat-notice,
+.chat-error {
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-control-border);
+    font-size: 0.9rem;
+}
+
+.chat-error {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    font-weight: 600;
+}
+
+.chat-empty {
+    margin: 0;
+    color: var(--color-muted);
+}
+
+.chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    max-height: min(60dvh, 32rem);
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+.chat-message {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--color-bg);
+}
+
+.chat-message__meta {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.chat-message__meta time {
+    color: var(--color-muted);
+}
+
+.chat-message__text {
+    margin: 0.15rem 0 0;
+}
+
+/* ---------- PRD 02: auth + composer ---------- */
+.auth {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.auth__name {
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.auth__error {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--color-accent);
+    font-size: 0.85rem;
+}
+
+.auth-button:disabled,
+.chat-composer__send:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.chat-composer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.chat-composer__input {
+    flex: 1 1 14rem;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-control-border);
+    border-radius: 0.5rem;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+}
+
+.chat-composer__input:disabled {
+    opacity: 0.7;
+}
+
+.chat-composer__hint {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.chat-composer__link {
+    min-height: 44px;
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.chat-composer__link:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.chat-composer .chat-error {
+    flex-basis: 100%;
+}
