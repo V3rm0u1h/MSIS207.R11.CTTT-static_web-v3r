@@ -1,6 +1,7 @@
 import { useCallback, useId, useState } from "react";
 import { useRealtimeRoom } from "../hooks/useRealtimeRoom";
 import { isRealtimeConfigured } from "../lib/realtimeConfig";
+import ChatComposer from "./ChatComposer";
 
 export const ROOMS = Object.freeze([
     { id: "general", label: "General" },
@@ -77,6 +78,7 @@ function RoomPane({ room, realtime }) {
                     ))}
                 </ol>
             )}
+            <ChatComposer roomLabel={room.label} />
         </section>
     );
 }

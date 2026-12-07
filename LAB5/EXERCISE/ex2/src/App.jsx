@@ -5,6 +5,8 @@ import ThemeToggle from "./components/ThemeToggle";
 import ViewTabs from "./components/ViewTabs";
 import ReelsFeed from "./components/ReelsFeed";
 import ChatRoom from "./components/ChatRoom";
+import AuthButton from "./components/AuthButton";
+import { AuthProvider } from "./context/AuthProvider";
 import EvidenceGrid, { DEFAULT_PAGE_SIZE, getTotalPages, isValidClip } from "./components/EvidenceGrid";
 import Pagination from "./components/Pagination";
 import { EVIDENCE_CLIPS } from "./data/clips";
@@ -35,6 +37,7 @@ function Dashboard() {
             actions={
                 <>
                     <ViewTabs />
+                    <AuthButton />
                     <ThemeToggle />
                 </>
             }
@@ -49,7 +52,9 @@ function Dashboard() {
 export default function App() {
     return (
         <AppProvider>
-            <Dashboard />
+            <AuthProvider>
+                <Dashboard />
+            </AuthProvider>
         </AppProvider>
     );
 }

@@ -17,7 +17,10 @@ vi.mock("pusher-js", () => {
     return { default: MockPusher };
 });
 
-import ChatRoom, { mergeMessages, toMessage } from "./ChatRoom";
+import ChatRoomBase, { mergeMessages, toMessage } from "./ChatRoom";
+import { AuthProvider } from "../context/AuthProvider";
+
+const ChatRoom = () => <AuthProvider><ChatRoomBase /></AuthProvider>;
 
 const emit = (room, data) => act(() => pusher.instances.at(-1).channels[`room-${room}`].emit(data));
 
@@ -30,6 +33,8 @@ describe("ChatRoom", () => {
         vi.stubEnv("VITE_PUSHER_CLUSTER", "");
         render(<ChatRoom />);
         expect(screen.getByRole("status").textContent).toMatch(/Realtime not configured/);
+        expect(screen.getByText(/Sign-in is not configured/)).toBeTruthy();
+        expect(screen.getByRole("textbox", { name: "Message" }).disabled).toBe(true);
         expect(pusher.instances).toHaveLength(0);
     });
 
