@@ -2,7 +2,18 @@ require('dotenv').config();
 const app = require('./app');
 const { connectDB, disconnectDB } = require('./config/db');
 
+const OPTIONAL_ENV = {
+  FIREBASE_PROJECT_ID: 'message routes will answer 503 (token verification disabled)',
+};
+
+function reportMissingEnv() {
+  for (const [name, effect] of Object.entries(OPTIONAL_ENV)) {
+    if (!process.env[name]) console.warn(`[config] ${name} is not set: ${effect}`);
+  }
+}
+
 async function start({ uri = process.env.MONGODB_URI, port = process.env.PORT || 4000 } = {}) {
+  reportMissingEnv();
   await connectDB(uri);
   // Resolve only once the port is really bound; EADDRINUSE etc. reject.
   const server = await new Promise((resolve, reject) => {
