@@ -1,0 +1,12 @@
+@reference "../styles/tailwind.css";
+
+.send {
+    @apply inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 font-[inherit];
+    @apply border-[var(--color-control-border)] bg-[var(--color-surface)] text-[var(--color-text)];
+    @apply disabled:cursor-not-allowed disabled:opacity-55;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)];
+}
+
+.spin {
+    @apply animate-spin motion-reduce:animate-none;
+}

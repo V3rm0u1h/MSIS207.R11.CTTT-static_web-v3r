@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
 import { useAuth } from "../context/AuthProvider";
+import { LoaderCircle, Send } from "lucide-react";
+import styles from "./ChatComposer.module.css";
 
 const MAX_LENGTH = 1000;
 
@@ -52,7 +54,12 @@ export default function ChatComposer({ roomLabel, onSend }) {
                 aria-describedby={hint ? hintId : undefined}
                 autoComplete="off"
             />
-            <button type="submit" className="chat-composer__send" disabled={!canSend || sending || text === ""}>
+            <button type="submit" className={styles.send} disabled={!canSend || sending || text === ""}>
+                {sending ? (
+                    <LoaderCircle className={styles.spin} size={16} aria-hidden="true" />
+                ) : (
+                    <Send size={16} aria-hidden="true" />
+                )}
                 {sending ? "Sending…" : "Send"}
             </button>
             {hint && (

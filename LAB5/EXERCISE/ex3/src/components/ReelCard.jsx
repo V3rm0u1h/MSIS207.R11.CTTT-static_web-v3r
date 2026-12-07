@@ -2,6 +2,8 @@ import { memo, useEffect, useId, useRef } from "react";
 import { toSafeUrl } from "../utils/safeUrl";
 import { useMediaFlag } from "../hooks/useMediaFlag";
 import { useEndorsement } from "../hooks/useEndorsement";
+import { HandHeart, LoaderCircle, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import styles from "./ReelCard.module.css";
 
 const asText = (value) => (typeof value === "string" ? value.trim() : "");
 const PLAY_EVENTS = ["play", "pause", "emptied"];
@@ -95,20 +97,20 @@ function ReelCard({ clip, index, total }) {
                 {source && <p className="reel-card__source">Source: {source}</p>}
             </header>
 
-            <menu className="reel-controls" aria-label={`Actions for ${title}`}>
-                <li className="reel-controls__endorse">
+            <menu className={styles.controls} aria-label={`Actions for ${title}`}>
+                <li className={styles.endorseItem}>
                     <button
                         type="button"
-                        className="reel-controls__button reel-controls__button--endorse"
+                        className={`${styles.button} ${styles.endorse}`}
                         onClick={endorse}
                         aria-disabled={pending}
                         aria-busy={pending}
                         aria-label={`Endorse ${title}`}
                         aria-describedby={`${captionId}-count`}
                     >
-                        <span aria-hidden="true">{pending ? "…" : "✊"}</span>
+                        {pending ? <LoaderCircle className={styles.spin} size={22} aria-hidden="true" /> : <HandHeart size={22} aria-hidden="true" />}
                     </button>
-                    <output id={`${captionId}-count`} className="reel-controls__count" aria-live="polite">
+                    <output id={`${captionId}-count`} className={styles.count} aria-live="polite">
                         <span aria-hidden="true">{count}</span>
                         <span className="visually-hidden">{countLabel}</span>
                     </output>
@@ -117,11 +119,11 @@ function ReelCard({ clip, index, total }) {
                     <li>
                         <button
                             type="button"
-                            className="reel-controls__button"
+                            className={styles.button}
                             onClick={togglePlayback}
                             aria-label={paused ? `Play ${title}` : `Pause ${title}`}
                         >
-                            <span aria-hidden="true">{paused ? "▶" : "❚❚"}</span>
+                            {paused ? <Play size={22} aria-hidden="true" /> : <Pause size={22} aria-hidden="true" />}
                         </button>
                     </li>
                 )}
@@ -129,12 +131,12 @@ function ReelCard({ clip, index, total }) {
                     <li>
                         <button
                             type="button"
-                            className="reel-controls__button"
+                            className={styles.button}
                             onClick={toggleMute}
                             aria-label={`Mute ${title}`}
                             aria-pressed={muted}
                         >
-                            <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span>
+                            {muted ? <VolumeX size={22} aria-hidden="true" /> : <Volume2 size={22} aria-hidden="true" />}
                         </button>
                     </li>
                 )}

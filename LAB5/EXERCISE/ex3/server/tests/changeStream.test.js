@@ -1,3 +1,5 @@
+// High-volume functional tests: rate limits are covered in rateLimit.test.js.
+process.env.RATE_LIMIT_DISABLED = 'true';
 const fs = require('node:fs');
 const path = require('node:path');
 const request = require('supertest');

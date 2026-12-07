@@ -1,6 +1,7 @@
 import { memo, useContext } from "react";
 import { AppDispatchContext } from "../context/AppProvider";
 import { toggleTheme } from "../context/appReducer";
+import { SunMoon } from "lucide-react";
 
 // Subscribes to AppDispatchContext ONLY. `dispatch` from useReducer is stable,
 // and memo() blocks re-renders caused by the parent, so state changes
@@ -18,7 +19,7 @@ function ThemeToggle() {
             aria-label="Toggle color theme"
             onClick={() => dispatch(toggleTheme())}
         >
-            <span className="theme-toggle__icon" aria-hidden="true">◐</span>
+            <SunMoon size={16} aria-hidden="true" />
             <span aria-hidden="true">Theme</span>
         </button>
     );

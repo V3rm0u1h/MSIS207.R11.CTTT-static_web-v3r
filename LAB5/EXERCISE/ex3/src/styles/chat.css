@@ -14,7 +14,6 @@
 }
 
 .chat-rooms__button,
-.chat-composer__send,
 .auth-button {
     min-width: 44px;
     min-height: 44px;
@@ -35,7 +34,6 @@
 }
 
 .chat-rooms__button:focus-visible,
-.chat-composer__send:focus-visible,
 .chat-composer__input:focus-visible,
 .auth-button:focus-visible {
     outline: 3px solid var(--color-focus);
@@ -134,8 +132,7 @@
     font-size: 0.85rem;
 }
 
-.auth-button:disabled,
-.chat-composer__send:disabled {
+.auth-button:disabled {
     opacity: 0.55;
     cursor: not-allowed;
 }

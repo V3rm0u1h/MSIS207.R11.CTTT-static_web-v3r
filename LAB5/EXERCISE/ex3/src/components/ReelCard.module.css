@@ -1,0 +1,34 @@
+@reference "../styles/tailwind.css";
+
+/* Overlay controls: right edge, above the ticker, always tappable (48px). */
+.controls {
+    @apply absolute right-3 bottom-12 z-2 m-0 flex list-none flex-col gap-3 p-0;
+}
+
+.endorseItem {
+    @apply flex flex-col items-center gap-0.5;
+}
+
+.button {
+    @apply grid size-12 cursor-pointer place-items-center rounded-full border-2 border-white/85 bg-black/55 text-white transition-[transform,background-color] duration-150;
+    @apply hover:scale-106 hover:bg-black/75 active:scale-94;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#8ab4f8];
+    @apply motion-reduce:transition-none;
+}
+
+.endorse {
+    @apply border-[#ff8a80] bg-[rgb(198_40_40/0.85)] hover:bg-[rgb(198_40_40)];
+}
+
+.button[aria-disabled="true"] {
+    @apply cursor-progress opacity-70 hover:scale-100;
+}
+
+.spin {
+    @apply animate-spin motion-reduce:animate-none;
+}
+
+.count {
+    @apply min-w-12 text-center text-sm font-bold text-white tabular-nums;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+}

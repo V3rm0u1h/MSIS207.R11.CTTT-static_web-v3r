@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { ShieldCheck } from "lucide-react";
 import styles from "./ConsentDialog.module.css";
 
 // Human confirmation for agent-initiated state changes (WCAG 2.2):
@@ -41,7 +42,9 @@ export default function ConsentDialog({ prompt, onResolve }) {
             }}
         >
             <form method="dialog" className={styles.body} onSubmit={(e) => e.preventDefault()}>
-                <h2 id={titleId} className={styles.title}>Approve agent action?</h2>
+                <h2 id={titleId} className={styles.title}>
+                    <ShieldCheck size={22} aria-hidden="true" /> Approve agent action?
+                </h2>
                 <p className={styles.badge}>A browser AI agent wants to post publicly as you.</p>
                 <p id={promptId} className={styles.prompt}>{String(prompt)}</p>
                 <menu className={styles.actions}>

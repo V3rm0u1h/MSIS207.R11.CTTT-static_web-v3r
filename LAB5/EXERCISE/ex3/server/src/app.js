@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const reelRoutes = require('./routes/reel.routes');
 const messageRoutes = require('./routes/message.routes');
 const { errorHandler, notFoundHandler } = require('./middleware/error.middleware');
+const { endorseLimiter } = require('./middleware/rateLimit');
 
 const app = express();
 
@@ -16,6 +17,8 @@ app.get('/api/v2/health', (req, res) => {
   res.json({ status: 'ok', db });
 });
 
+// Rate limit runs before the (unchanged) atomic endorse route.
+app.patch('/api/v2/reels/:id/endorse', endorseLimiter);
 app.use(reelRoutes);
 app.use(messageRoutes);
 

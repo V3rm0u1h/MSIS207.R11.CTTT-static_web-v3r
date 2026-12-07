@@ -1,6 +1,7 @@
 const express = require('express');
 const Message = require('../models/Message');
 const { verifyFirebaseToken } = require('../middleware/auth.middleware');
+const { messageLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
 const { ROOM_ID } = Message;
@@ -26,7 +27,7 @@ router.get('/api/v2/rooms/:roomId/messages', verifyFirebaseToken, async (req, re
 });
 
 // Identity fields come from the verified token, never from the body.
-router.post('/api/v2/rooms/:roomId/messages', verifyFirebaseToken, async (req, res) => {
+router.post('/api/v2/rooms/:roomId/messages', verifyFirebaseToken, messageLimiter, async (req, res) => {
   const text = typeof req.body?.text === 'string' ? req.body.text : undefined;
   const message = await Message.create({
     roomId: req.params.roomId,

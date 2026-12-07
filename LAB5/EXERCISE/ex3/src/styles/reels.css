@@ -188,91 +188,24 @@
     padding-right: 4.75rem;
 }
 
-/* Overlay controls: right edge, above the ticker, always tappable. */
-.reel-controls {
-    position: absolute;
-    right: 0.75rem;
-    bottom: 3rem;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
 
-.reel-controls__button {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 2px solid rgb(255 255 255 / 0.85);
-    border-radius: 50%;
-    background: rgb(0 0 0 / 0.55);
-    color: #fff;
-    font-size: 1.1rem;
-    cursor: pointer;
-    transition: transform 0.15s ease, background-color 0.15s ease;
-}
 
-.reel-controls__button:hover {
-    background: rgb(0 0 0 / 0.75);
-    transform: scale(1.06);
-}
 
-.reel-controls__button:active {
-    transform: scale(0.94);
-}
 
-.reel-controls__button:focus-visible {
-    outline: 3px solid #8ab4f8;
-    outline-offset: 3px;
-}
 
 @media (prefers-reduced-motion: reduce) {
     .reel-ticker__track {
         animation: none;
     }
 
-    .reel-controls__button {
-        transition: none;
-    }
 }
 
 /* ---------- PRD 04: endorsement counter ---------- */
 
-.reel-controls__endorse {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.2rem;
-}
 
-.reel-controls__button--endorse {
-    border-color: #ff8a80;
-    background: rgb(198 40 40 / 0.85);
-}
 
-.reel-controls__button--endorse:hover {
-    background: rgb(198 40 40 / 1);
-}
 
-.reel-controls__button[aria-disabled="true"] {
-    cursor: progress;
-    opacity: 0.7;
-    transform: none;
-}
 
-.reel-controls__count {
-    min-width: 48px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-align: center;
-    color: #fff;
-    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
-    font-variant-numeric: tabular-nums;
-}
 
 .reel-card__error {
     position: absolute;

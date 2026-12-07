@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -38,7 +39,7 @@ function Pagination({ page, totalPages, onPageChange }) {
                 disabled={current <= 1}
                 aria-label="Previous page"
             >
-                ‹ Prev
+                <ChevronLeft size={16} aria-hidden="true" /> Prev
             </button>
             <ol className="pagination__pages">
                 {pages.map((n) => (
@@ -62,7 +63,7 @@ function Pagination({ page, totalPages, onPageChange }) {
                 disabled={current >= totalPages}
                 aria-label="Next page"
             >
-                Next ›
+                Next <ChevronRight size={16} aria-hidden="true" />
             </button>
         </nav>
     );

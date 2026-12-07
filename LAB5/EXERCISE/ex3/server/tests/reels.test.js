@@ -1,3 +1,5 @@
+// High-volume functional tests: rate limits are covered in rateLimit.test.js.
+process.env.RATE_LIMIT_DISABLED = 'true';
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');

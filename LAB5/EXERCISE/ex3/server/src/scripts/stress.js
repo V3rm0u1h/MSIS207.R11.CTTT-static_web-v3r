@@ -1,6 +1,8 @@
 // Concurrency stress test against a running API (npm run dev:memory / npm start).
 // Fires N simultaneous PATCH requests at one reel and checks that every
 // increment landed exactly once. Usage: npm run stress -- [N] [reelId]
+// Start the API with RATE_LIMIT_DISABLED=true (non-production only), otherwise
+// the endorse limit (30/min per IP) answers 429 after the first 30 requests.
 const BASE = process.env.API_URL || `http://localhost:${process.env.PORT || 4000}`;
 const N = Number.parseInt(process.argv[2], 10) || 500;
 const ID = process.argv[3] || 'demo-4';

@@ -1,0 +1,6 @@
+/* Tailwind CSS v4 without preflight: only the theme tokens and utilities are
+   loaded, so the existing design system is not reset. Components use these
+   utilities from CSS Modules via `@reference` + `@apply`. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
