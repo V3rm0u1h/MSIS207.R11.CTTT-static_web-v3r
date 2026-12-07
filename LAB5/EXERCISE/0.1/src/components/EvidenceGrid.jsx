@@ -29,16 +29,13 @@ export default function EvidenceGrid({ clips, page, pageSize = DEFAULT_PAGE_SIZE
     const startIndex = (currentPage - 1) * size;
     const visibleItems = validClips.slice(startIndex, startIndex + size);
 
+    // Rendered inside the shell's archive <section>, so no extra wrapper element.
     if (visibleItems.length === 0) {
-        return (
-            <section className="evidence-grid" aria-label="Evidence archive">
-                <p className="evidence-grid__empty">No evidence clips have been archived yet.</p>
-            </section>
-        );
+        return <p className="evidence-grid__empty">No evidence clips have been archived yet.</p>;
     }
 
     return (
-        <section className="evidence-grid" aria-label="Evidence archive">
+        <>
             <p className="evidence-grid__summary" aria-live="polite">
                 Showing {startIndex + 1}–{startIndex + visibleItems.length} of {validClips.length} clips
                 (page {currentPage} of {totalPages})
@@ -50,6 +47,6 @@ export default function EvidenceGrid({ clips, page, pageSize = DEFAULT_PAGE_SIZE
                     </li>
                 ))}
             </ul>
-        </section>
+        </>
     );
 }

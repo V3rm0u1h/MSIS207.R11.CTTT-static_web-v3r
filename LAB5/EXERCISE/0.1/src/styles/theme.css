@@ -1,4 +1,6 @@
-/* Theme tokens. The active set is chosen by React via data-theme={state.theme}. */
+/* Theme tokens. The active set is chosen by React via data-theme={state.theme}.
+   Contrast (WCAG 2.2): text >= 13.9:1, muted >= 5.6:1, accent text >= 5.5:1,
+   control borders and focus rings >= 3:1 against their backgrounds. */
 [data-theme="dark"] {
     color-scheme: dark;
     --color-bg: #0f1115;
@@ -6,7 +8,9 @@
     --color-text: #e8eaed;
     --color-muted: #9aa0a6;
     --color-accent: #ff5c5c;
+    --color-on-accent: #0f1115;
     --color-border: #2c313a;
+    --color-control-border: #6e7681;
     --color-focus: #8ab4f8;
 }
 
@@ -17,7 +21,9 @@
     --color-text: #1b1d21;
     --color-muted: #5f6368;
     --color-accent: #c62828;
+    --color-on-accent: #ffffff;
     --color-border: #dadce0;
+    --color-control-border: #757b82;
     --color-focus: #1a73e8;
 }
 
@@ -30,33 +36,50 @@
 body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
 }
 
 .app-shell {
-    min-height: 100vh;
-    padding: 1.5rem;
     background: var(--color-bg);
     color: var(--color-text);
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.theme-toggle {
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
+/* Shared interactive control look: 44x44 minimum touch target, visible focus. */
+.theme-toggle,
+.pagination button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--color-control-border);
     background: var(--color-surface);
     color: var(--color-text);
     font: inherit;
     cursor: pointer;
 }
 
-.theme-toggle:hover {
+.theme-toggle {
+    border-radius: 999px;
+}
+
+.theme-toggle:hover,
+.pagination button:hover:not(:disabled) {
     border-color: var(--color-accent);
 }
 
-.theme-toggle:focus-visible {
+.theme-toggle:focus-visible,
+.pagination button:focus-visible,
+.evidence-card__link:focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;
+}
+
+.evidence-card__link {
+    color: var(--color-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

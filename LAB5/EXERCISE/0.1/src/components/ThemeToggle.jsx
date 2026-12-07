@@ -16,10 +16,10 @@ function ThemeToggle() {
             type="button"
             className="theme-toggle"
             aria-label="Toggle color theme"
-            title="Toggle color theme"
             onClick={() => dispatch(toggleTheme())}
         >
-            <span aria-hidden="true">◐</span> Theme
+            <span className="theme-toggle__icon" aria-hidden="true">◐</span>
+            <span aria-hidden="true">Theme</span>
         </button>
     );
 }
