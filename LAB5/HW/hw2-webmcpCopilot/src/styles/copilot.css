@@ -1,0 +1,38 @@
+/* HW2: copilot view, consent dialog and chat stream. */
+
+.copilot {
+    padding-block: 1rem 3rem;
+}
+
+.copilot__intro code {
+    font-size: 0.9em;
+}
+
+.copilot__table {
+    width: 100%;
+    margin-block: 1rem;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.copilot__table caption {
+    text-align: start;
+    font-weight: 600;
+    padding-bottom: 0.4rem;
+}
+
+.copilot__table th,
+.copilot__table td {
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+    text-align: start;
+    vertical-align: top;
+}
+
+.copilot__phases li[data-conflict] {
+    font-weight: 600;
+}
+
+.copilot__phases li[data-conflict]::before {
+    content: "\26A0  ";
+}
