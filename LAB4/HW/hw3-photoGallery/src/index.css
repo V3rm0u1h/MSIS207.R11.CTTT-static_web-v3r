@@ -1,0 +1,44 @@
+/* Gallery — mobile first (375px). Colours only via --gl-* tokens (theme.test.js). */
+#root { max-width: 72rem; margin: 0 auto; padding: 1rem; }
+.gallery-frame { display: grid; gap: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.gallery-header h1 { margin: 0; font-size: clamp(1.25rem, 5vw, 1.9rem); }
+.gallery-header p { margin: 0.25rem 0 0; color: var(--gl-muted); }
+
+a { color: var(--gl-accent); }
+.album-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.album-nav a {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--gl-border);
+  border-radius: 999px;
+  color: var(--gl-text);
+  text-decoration: none;
+}
+.album-nav a.active-link { border-color: var(--gl-accent); color: var(--gl-accent); font-weight: 700; }
+
+.album h2 { margin: 0 0 0.75rem; font-size: 1.2rem; }
+.album__count { color: var(--gl-muted); font-weight: 400; font-size: 1rem; }
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.thumb { margin: 0; }
+.thumb img, .thumb-button img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  border-radius: 0.5rem;
+  background: var(--gl-surface);
+}
+.thumb figcaption { margin-top: 0.35rem; color: var(--gl-muted); }
+
+.not-found [role="alert"] { color: var(--gl-danger); font-weight: 600; }
+
+a:focus-visible, button:focus-visible { outline: 3px solid var(--gl-focus); outline-offset: 3px; }
