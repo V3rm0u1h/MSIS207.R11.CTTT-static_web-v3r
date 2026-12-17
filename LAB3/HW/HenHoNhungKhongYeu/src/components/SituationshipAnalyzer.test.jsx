@@ -1,7 +1,8 @@
+import { StrictMode } from 'react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App.jsx';
 import {
@@ -10,6 +11,8 @@ import {
   RED_FLAG_MESSAGE,
   RIVAL_WEIGHT,
   STABLE_MESSAGE,
+  checkMutualResponse,
+  isAbortError,
   parseTries,
   SituationshipAnalyzer,
   availableActions,
@@ -19,7 +22,15 @@ import {
 
 const SOURCE = readFileSync(resolve(process.cwd(), 'src/components/SituationshipAnalyzer.jsx'), 'utf8');
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const CONFIRM = 'Mutual Response — confirm commitment';
+const EXIT = 'Dừng Lại — Unbind & Free Memory';
+/** Fast response check so real-timer tests stay quick. */
+const Fast = (props) => <SituationshipAnalyzer responseCheckMs={0} {...props} />;
 
 const phaseOutput = () => screen.getByLabelText('Current status');
 const logItems = () => {
@@ -88,20 +99,21 @@ describe('<SituationshipAnalyzer />', () => {
     render(<SituationshipAnalyzer />);
     const menu = screen.getByRole('list', { name: 'Phase transitions' });
     const labels = within(menu).getAllByRole('button').map((b) => b.textContent);
-    expect(labels).toEqual(['Confirm mutual commitment', 'End interaction']);
+    expect(labels).toEqual([CONFIRM, EXIT]);
+    expect(labels).not.toContain('GHOSTING_TIMEOUT');
   });
 
   it('walks the full cycle through explicit actions', async () => {
     const user = userEvent.setup();
-    render(<SituationshipAnalyzer />);
+    render(<Fast />);
 
-    await user.click(screen.getByRole('button', { name: 'Confirm mutual commitment' }));
-    expect(phaseOutput().textContent).toBe('OFFICIAL_LOVE');
+    await user.click(screen.getByRole('button', { name: CONFIRM }));
+    await waitFor(() => expect(phaseOutput().textContent).toBe('OFFICIAL_LOVE'));
     await user.click(screen.getByRole('button', { name: 'Return to friends' }));
     expect(phaseOutput().textContent).toBe('FRIENDS');
     await user.click(screen.getByRole('button', { name: 'Start dating' }));
     expect(phaseOutput().textContent).toBe('DATING_NO_LOVE');
-    await user.click(screen.getByRole('button', { name: 'End interaction' }));
+    await user.click(screen.getByRole('button', { name: EXIT }));
     expect(phaseOutput().textContent).toBe('GHOSTED_EXIT');
     await user.click(screen.getByRole('button', { name: 'Reset analyzer' }));
     expect(phaseOutput().textContent).toBe('FRIENDS');
@@ -109,10 +121,10 @@ describe('<SituationshipAnalyzer />', () => {
 
   it('appends one unique signal per interaction, in order (Rule 4)', async () => {
     const user = userEvent.setup();
-    render(<SituationshipAnalyzer />);
+    render(<Fast />);
     expect(logItems()).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: 'Confirm mutual commitment' }));
+    await user.click(screen.getByRole('button', { name: CONFIRM }));
     await user.click(screen.getByRole('button', { name: 'Return to friends' }));
     await user.click(screen.getByRole('button', { name: 'Start dating' }));
 
@@ -186,9 +198,9 @@ describe('asymmetric effort scoring', () => {
 
   it('only raises the red flag in DATING_NO_LOVE', async () => {
     const user = userEvent.setup();
-    render(<SituationshipAnalyzer />);
-    await user.click(screen.getByRole('button', { name: 'Confirm mutual commitment' }));
-    expect(screen.getByLabelText('Current status').textContent).toBe('OFFICIAL_LOVE');
+    render(<Fast />);
+    await user.click(screen.getByRole('button', { name: CONFIRM }));
+    await waitFor(() => expect(screen.getByLabelText('Current status').textContent).toBe('OFFICIAL_LOVE'));
     expect(status().textContent).toBe(STABLE_MESSAGE);
   });
 
@@ -197,7 +209,7 @@ describe('asymmetric effort scoring', () => {
     render(<SituationshipAnalyzer />);
     fireEvent.change(myInput(), { target: { value: '120' } });
     fireEvent.change(rivalInput(), { target: { value: '3' } });
-    await user.click(screen.getByRole('button', { name: 'End interaction' }));
+    await user.click(screen.getByRole('button', { name: EXIT }));
     expect(logItems().map((li) => li.textContent)).toEqual([
       'EFFORT_UPDATED · EM · 120 × 0.1',
       'EFFORT_UPDATED · RIVAL · 3 × 50',
@@ -229,7 +241,154 @@ describe('source rules', () => {
     expect(SOURCE).not.toMatch(/innerHTML|dangerouslySetInnerHTML/);
   });
 
-  it('introduces no useEffect in the FSM foundation', () => {
-    expect(SOURCE).not.toMatch(/useEffect/);
+  it('uses a single effect (the ghosting timer) and no unmanaged timers', () => {
+    expect(SOURCE.match(/useEffect\(/g)).toHaveLength(1);
+    expect(SOURCE.match(/setTimeout\(/g)).toHaveLength(2);
+    expect(SOURCE.match(/clearTimeout\(/g)).toHaveLength(2);
+    expect(SOURCE).not.toMatch(/setInterval/);
+  });
+});
+
+describe('abortable response check', () => {
+  it('resolves after the delay', async () => {
+    await expect(checkMutualResponse(new AbortController().signal, 0)).resolves.toBe('MUTUAL');
+  });
+
+  it('rejects with AbortError and clears its timer when aborted', async () => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const pending = checkMutualResponse(controller.signal, 1000);
+    expect(vi.getTimerCount()).toBe(1);
+    controller.abort();
+    await expect(pending).rejects.toSatisfy(isAbortError);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('rejects immediately for an already aborted signal', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(checkMutualResponse(controller.signal)).rejects.toSatisfy(isAbortError);
+  });
+
+  it('validates its arguments (Rule 2)', () => {
+    expect(() => checkMutualResponse({}, 10)).toThrow(TypeError);
+    expect(() => checkMutualResponse(new AbortController().signal, -1)).toThrow(TypeError);
+    expect(() => SituationshipAnalyzer({ ghostingTimeoutMs: 'soon' })).toThrow(TypeError);
+  });
+});
+
+describe('ghosting timeout', () => {
+  // Async act also flushes the promise callbacks of the response check.
+  const advance = (ms) => act(async () => { vi.advanceTimersByTime(ms); });
+
+  it('moves DATING_NO_LOVE to GHOSTED_EXIT after 5 seconds', async () => {
+    vi.useFakeTimers();
+    render(<SituationshipAnalyzer />);
+    await advance(4999);
+    expect(phaseOutput().textContent).toBe('DATING_NO_LOVE');
+    await advance(1);
+    expect(phaseOutput().textContent).toBe('GHOSTED_EXIT');
+    expect(logItems().map((li) => li.textContent)).toEqual(['GHOSTING_TIMEOUT · SYSTEM · 0 × 0']);
+    expect(status().textContent).toBe(STABLE_MESSAGE);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('starts no timer outside DATING_NO_LOVE', async () => {
+    vi.useFakeTimers();
+    render(<SituationshipAnalyzer initialPhase="FRIENDS" />);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('mutual response cancels the timer and confirms commitment', async () => {
+    vi.useFakeTimers();
+    render(<SituationshipAnalyzer />);
+    await advance(4000);
+    fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
+    expect(screen.getByRole('button', { name: CONFIRM }).getAttribute('aria-disabled')).toBe('true');
+    expect(vi.getTimerCount()).toBe(1); // only the response check is left
+    await advance(800);
+    expect(phaseOutput().textContent).toBe('OFFICIAL_LOVE');
+    await advance(10000);
+    expect(phaseOutput().textContent).toBe('OFFICIAL_LOVE');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a second click during the check does not start another check', async () => {
+    vi.useFakeTimers();
+    render(<SituationshipAnalyzer />);
+    fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
+    await advance(400);
+    fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
+    await advance(400);
+    expect(phaseOutput().textContent).toBe('OFFICIAL_LOVE');
+    expect(logItems()).toHaveLength(1);
+  });
+
+  it('exit aborts a pending response check so it cannot overwrite the phase', async () => {
+    vi.useFakeTimers();
+    render(<SituationshipAnalyzer />);
+    fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
+    await advance(300);
+    fireEvent.click(screen.getByRole('button', { name: EXIT }));
+    expect(phaseOutput().textContent).toBe('GHOSTED_EXIT');
+    expect(vi.getTimerCount()).toBe(0);
+
+    // Re-entering DATING_NO_LOVE starts a fresh ghosting timer, not the old check.
+    fireEvent.click(screen.getByRole('button', { name: 'Reset analyzer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start dating' }));
+    await advance(5000);
+    expect(phaseOutput().textContent).toBe('GHOSTED_EXIT');
+    expect(logItems().map((li) => li.textContent.split(' · ')[0])).toEqual([
+      'END_INTERACTION', 'RESET', 'START_DATING', 'GHOSTING_TIMEOUT',
+    ]);
+  });
+
+  it('switching phase clears the previous timer', async () => {
+    vi.useFakeTimers();
+    render(<SituationshipAnalyzer />);
+    fireEvent.click(screen.getByRole('button', { name: EXIT }));
+    expect(vi.getTimerCount()).toBe(0);
+    await advance(10000);
+    expect(logItems()).toHaveLength(1);
+  });
+
+  it('unmount clears the timer and aborts a pending check', async () => {
+    vi.useFakeTimers();
+    const errors = vi.spyOn(console, 'error');
+    const first = render(<SituationshipAnalyzer />);
+    first.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+
+    const second = render(<SituationshipAnalyzer />);
+    fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
+    second.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    await advance(10000);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it('is safe under Strict Mode effect re-runs', async () => {
+    vi.useFakeTimers();
+    const errors = vi.spyOn(console, 'error');
+    render(<StrictMode><SituationshipAnalyzer /></StrictMode>);
+    expect(vi.getTimerCount()).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: CONFIRM }));
+    expect(vi.getTimerCount()).toBe(1);
+    await advance(800);
+    expect(phaseOutput().textContent).toBe('OFFICIAL_LOVE');
+    expect(logItems()).toHaveLength(1);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it('keeps effort scoring and the red flag working while the timer runs', async () => {
+    vi.useFakeTimers();
+    render(<SituationshipAnalyzer />);
+    await advance(2000);
+    fireEvent.change(myInput(), { target: { value: '1000' } });
+    expect(status().textContent).toBe(STABLE_MESSAGE);
+    fireEvent.change(myInput(), { target: { value: '10' } });
+    expect(status().textContent).toBe(RED_FLAG_MESSAGE);
   });
 });

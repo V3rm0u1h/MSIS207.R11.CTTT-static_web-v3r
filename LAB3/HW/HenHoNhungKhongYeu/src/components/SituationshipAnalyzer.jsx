@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useState } from 'react';
 
 /* ------------------------------------------------------------------ *
  * Finite State Machine contract
@@ -21,6 +21,8 @@ export const TRANSITIONS = Object.freeze({
   DATING_NO_LOVE: Object.freeze({
     CONFIRM_COMMITMENT: 'OFFICIAL_LOVE',
     END_INTERACTION: 'GHOSTED_EXIT',
+    // Fired by the ghosting timer, never by a button.
+    GHOSTING_TIMEOUT: 'GHOSTED_EXIT',
   }),
   OFFICIAL_LOVE: Object.freeze({ RETURN_TO_FRIENDS: 'FRIENDS' }),
   GHOSTED_EXIT: Object.freeze({ RESET: 'FRIENDS' }),
@@ -29,13 +31,14 @@ export const TRANSITIONS = Object.freeze({
 /** Button text for every user action. */
 export const ACTION_LABELS = Object.freeze({
   START_DATING: 'Start dating',
-  CONFIRM_COMMITMENT: 'Confirm mutual commitment',
-  END_INTERACTION: 'End interaction',
+  CONFIRM_COMMITMENT: 'Mutual Response — confirm commitment',
+  END_INTERACTION: 'Dừng Lại — Unbind & Free Memory',
   RETURN_TO_FRIENDS: 'Return to friends',
   RESET: 'Reset analyzer',
 });
 
-const ACTIONS = Object.freeze(Object.keys(ACTION_LABELS));
+const SYSTEM_ACTIONS = Object.freeze(['GHOSTING_TIMEOUT']);
+const ACTIONS = Object.freeze([...Object.keys(ACTION_LABELS), ...SYSTEM_ACTIONS]);
 export const ACTORS = Object.freeze(['EM', 'RIVAL', 'SYSTEM']);
 export const SIGNAL_TYPES = Object.freeze([...ACTIONS, 'EFFORT_UPDATED']);
 
@@ -79,9 +82,11 @@ export function transition(phase, action) {
   return TRANSITIONS[phase][action] ?? null;
 }
 
-/** Actions allowed from `phase`, in table order. */
+/** User actions (buttons) allowed from `phase`, in table order. */
 export function availableActions(phase) {
-  return Object.keys(TRANSITIONS[assertPhase(phase)]);
+  return Object.keys(TRANSITIONS[assertPhase(phase)]).filter(
+    (action) => !SYSTEM_ACTIONS.includes(action),
+  );
 }
 
 /** Builds one frozen, uniquely identified signal record. */
@@ -123,6 +128,45 @@ export function parseTries(raw) {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+/* ------------------------------------------------------------------ *
+ * Ghosting timer + abortable response check
+ * ------------------------------------------------------------------ */
+
+/** Without a mutual response, DATING_NO_LOVE ends in GHOSTED_EXIT after this. */
+export const GHOSTING_TIMEOUT_MS = 5000;
+/** How long the local (no backend) mutual-response check takes. */
+export const RESPONSE_CHECK_MS = 800;
+
+const abortError = () => new DOMException('Response check aborted', 'AbortError');
+export const isAbortError = (error) => error instanceof DOMException && error.name === 'AbortError';
+
+/**
+ * Local asynchronous response check. Resolves after `ms`, or rejects with an
+ * AbortError as soon as `signal` aborts; its timer is cleared either way, so
+ * an aborted check leaves nothing pending behind.
+ */
+export function checkMutualResponse(signal, ms = RESPONSE_CHECK_MS) {
+  if (!(signal instanceof AbortSignal)) {
+    throw new TypeError('checkMutualResponse needs an AbortSignal');
+  }
+  assertNonNegativeNumber(ms, 'ms');
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(abortError());
+      return;
+    }
+    const onAbort = () => {
+      window.clearTimeout(timerId);
+      reject(abortError());
+    };
+    const timerId = window.setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve('MUTUAL');
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 const scoreFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 /** Display helper: avoids floating-point noise such as 0.30000000000000004. */
 export const formatScore = (value) => scoreFormat.format(value);
@@ -131,8 +175,14 @@ export const formatScore = (value) => scoreFormat.format(value);
  * Component
  * ------------------------------------------------------------------ */
 
-export function SituationshipAnalyzer({ initialPhase = 'DATING_NO_LOVE' } = {}) {
+export function SituationshipAnalyzer({
+  initialPhase = 'DATING_NO_LOVE',
+  ghostingTimeoutMs = GHOSTING_TIMEOUT_MS,
+  responseCheckMs = RESPONSE_CHECK_MS,
+} = {}) {
   assertPhase(initialPhase);
+  assertNonNegativeNumber(ghostingTimeoutMs, 'ghostingTimeoutMs');
+  assertNonNegativeNumber(responseCheckMs, 'responseCheckMs');
 
   // The single authoritative FSM state; every relationship condition is
   // derived from it, so contradictory Boolean combinations cannot exist.
@@ -142,6 +192,11 @@ export function SituationshipAnalyzer({ initialPhase = 'DATING_NO_LOVE' } = {}) 
   // Raw effort inputs. Impacts and the red flag are derived below, never stored.
   const [myTries, setMyTries] = useState(DEFAULT_MY_TRIES);
   const [rivalTries, setRivalTries] = useState(DEFAULT_RIVAL_TRIES);
+  // Id of the mutual-response check in flight (null = none). Every phase
+  // change clears it, and it only counts while dating, so it cannot
+  // contradict the phase.
+  const [responseCheckId, setResponseCheckId] = useState(null);
+  const isCheckingResponse = phase === 'DATING_NO_LOVE' && responseCheckId !== null;
 
   // Pure derived state, recalculated on every render.
   const myImpact = myTries * MY_WEIGHT;
@@ -157,19 +212,69 @@ export function SituationshipAnalyzer({ initialPhase = 'DATING_NO_LOVE' } = {}) 
   const rivalTriesId = useId();
   const effortHintId = useId();
 
-  function dispatch(action) {
+  function applyTransition(action, actor = 'EM') {
     const next = transition(phase, action);
     if (next === null) return; // unsupported: state stays as it is
 
+    const bySystem = actor === 'SYSTEM';
     const signal = createSignal({
       type: action,
-      actor: 'EM',
-      steps: 1,
-      multiplier: MY_WEIGHT,
+      actor,
+      steps: bySystem ? 0 : 1,
+      multiplier: bySystem ? 0 : MY_WEIGHT,
     });
     setPhase(next);
+    setResponseCheckId(null);
     setSignals((prev) => [...prev, signal]);
   }
+
+  function dispatch(action) {
+    if (action === 'CONFIRM_COMMITMENT') {
+      // Mutual response: replaces the ghosting timer with an abortable check;
+      // the phase only changes once that check confirms.
+      if (!isCheckingResponse) setResponseCheckId(crypto.randomUUID());
+      return;
+    }
+    applyTransition(action);
+  }
+
+  // Effect Events always see the latest render, so the effect below never
+  // acts on a stale phase and does not need to re-run when they change.
+  const onGhostingTimeout = useEffectEvent(() => applyTransition('GHOSTING_TIMEOUT', 'SYSTEM'));
+  const onMutualResponse = useEffectEvent(() => applyTransition('CONFIRM_COMMITMENT'));
+
+  useEffect(() => {
+    if (phase !== 'DATING_NO_LOVE') {
+      return undefined;
+    }
+
+    if (responseCheckId === null) {
+      const timerId = window.setTimeout(() => {
+        onGhostingTimeout();
+      }, ghostingTimeoutMs);
+
+      return () => {
+        window.clearTimeout(timerId);
+      };
+    }
+
+    // One controller per response check. Cleanup (phase change, exit, a new
+    // check, unmount or Strict Mode's re-run) aborts it, so a stale result
+    // can never reach the FSM.
+    const controller = new AbortController();
+    checkMutualResponse(controller.signal, responseCheckMs).then(
+      () => {
+        if (!controller.signal.aborted) onMutualResponse();
+      },
+      (error) => {
+        if (!isAbortError(error)) console.error(error);
+      },
+    );
+
+    return () => {
+      controller.abort();
+    };
+  }, [phase, responseCheckId, ghostingTimeoutMs, responseCheckMs]);
 
   function updateEffort(actor, raw) {
     const tries = parseTries(raw);
@@ -198,10 +303,21 @@ export function SituationshipAnalyzer({ initialPhase = 'DATING_NO_LOVE' } = {}) 
           <label htmlFor={phaseId}>Current status</label>{' '}
           <output id={phaseId}>{phase}</output>
         </p>
+        {phase === 'DATING_NO_LOVE' && (
+          <p data-timer-status>
+            {isCheckingResponse
+              ? 'Checking mutual response… ghosting timer cancelled.'
+              : `Ghosting timer running: respond within ${ghostingTimeoutMs / 1000} seconds.`}
+          </p>
+        )}
         <menu aria-label="Phase transitions">
           {availableActions(phase).map((action) => (
             <li key={action}>
-              <button type="button" onClick={() => dispatch(action)}>
+              <button
+                type="button"
+                aria-disabled={action === 'CONFIRM_COMMITMENT' && isCheckingResponse ? 'true' : undefined}
+                onClick={() => dispatch(action)}
+              >
                 {ACTION_LABELS[action]}
               </button>
             </li>
