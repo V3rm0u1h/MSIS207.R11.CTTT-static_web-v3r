@@ -7,12 +7,19 @@ import EvidenceGrid from "./components/EvidenceGrid";
 import FilterBar from "./components/FilterBar";
 import CaseTimeline from "./components/CaseTimeline";
 import CopilotPanel from "./components/CopilotPanel";
+import AppealForm from "./components/AppealForm";
+import ConsentHost from "./components/ConsentHost";
+import { createDraftCommunityAppealTool } from "./mcp/draftCommunityAppeal";
 import { useEvidenceLoader, useFilterActions } from "./hooks/useEvidence";
 import { useWebMcpTools } from "./hooks/useWebMcpTools";
 import { createCompareBanTimelineTool, createQueryEvidenceTelemetryTool } from "./mcp/readOnlyTools";
 
 // Module-level, so the registration effect runs once per mount.
-const createReadOnlyTools = () => [createQueryEvidenceTelemetryTool(), createCompareBanTimelineTool()];
+const createAgentTools = () => [
+    createQueryEvidenceTelemetryTool(),
+    createCompareBanTimelineTool(),
+    createDraftCommunityAppealTool()
+];
 
 function EvidenceArchive({ onRetry }) {
     const { evidenceStatus, evidenceError, filterTag, filterStage } = useAppState();
@@ -37,7 +44,7 @@ function EvidenceArchive({ onRetry }) {
 function Dashboard() {
     const { activeTab } = useAppState();
     const reload = useEvidenceLoader();
-    useWebMcpTools(createReadOnlyTools);
+    useWebMcpTools(createAgentTools);
 
     return (
         <PeopleLayout
@@ -53,7 +60,12 @@ function Dashboard() {
             {activeTab === "reels" && <ReelsFeed onRetry={reload} />}
             {activeTab === "archive" && <EvidenceArchive onRetry={reload} />}
             {activeTab === "case" && <CaseTimeline />}
-            {activeTab === "copilot" && <CopilotPanel />}
+            {activeTab === "copilot" && (
+                <CopilotPanel>
+                    <AppealForm />
+                </CopilotPanel>
+            )}
+            <ConsentHost />
         </PeopleLayout>
     );
 }
