@@ -86,3 +86,9 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .thumb__link img { transition: none; }
 }
+
+/* ---- dialog navigation ---- */
+.viewer__nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.viewer__position { margin: 0; color: var(--gl-muted); text-align: center; }
+.viewer button:disabled { border-color: var(--gl-border); color: var(--gl-muted); cursor: not-allowed; }
+.album h2:focus-visible, .gallery-header h1:focus-visible { outline: 3px solid var(--gl-focus); outline-offset: 3px; }

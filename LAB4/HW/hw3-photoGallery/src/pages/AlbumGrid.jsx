@@ -25,7 +25,8 @@ export default function AlbumGrid({ gallery }) {
     const heading = album ? album.title : "All photos";
     return (
         <section className="album" aria-labelledby="album-heading">
-            <h2 id="album-heading">
+            {/* tabIndex -1: focus target when the closed photo has no tile here. */}
+            <h2 id="album-heading" tabIndex={-1}>
                 {heading} <span className="album__count">({shown.length} photos)</span>
             </h2>
             <ul className="photo-grid">

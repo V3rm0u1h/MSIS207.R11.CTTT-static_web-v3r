@@ -18,7 +18,29 @@ const linkClass = ({ isActive }) => (isActive ? "active-link" : "link");
  * Deep links (/gallery?photoId=trophy-lift) open the photo directly, and the
  * browser Back button closes it, because opening from the grid pushes one
  * history entry.
+ *
+ * WCAG 2.2 AA focus management:
+ *  - open: showModal() makes the page inert (focus is trapped natively) and
+ *    focus is moved to the Close button explicitly, so it does not depend on
+ *    each browser's default dialog focusing rules (2.4.3);
+ *  - close (Esc, Close, Back): focus returns to the thumbnail of the photo
+ *    that was showing — after Prev/Next that is not the tile originally
+ *    clicked, and after a deep link nothing was clicked at all — or to the
+ *    album heading if that tile is not on screen (2.4.3, never <body>);
+ *  - Prev/Next and ←/→ replace the URL (no history spam) and keep the
+ *    "opened from grid" state, so one Back still closes the dialog.
  */
+
+/**
+ * Focus the grid tile of `photoId`, else the album heading, else the gallery
+ * title (the 404 album page has neither tiles nor an album heading).
+ */
+function restoreFocus(photoId) {
+    const target = document.querySelector(`[data-photo-link="${CSS.escape(photoId)}"]`)
+        ?? document.getElementById("album-heading")
+        ?? document.getElementById("gallery-title");
+    target?.focus();
+}
 export default function PhotoGalleryLayout({ gallery }) {
     const { albums, photos } = assertGallery(gallery);
     const [searchParams, setSearchParams] = useSearchParams();
@@ -29,16 +51,53 @@ export default function PhotoGalleryLayout({ gallery }) {
     const selectedPhotoId = searchParams.get("photoId");
     const photo = findPhoto(photos, selectedPhotoId);
     const albumTitle = photo ? albums.find((a) => a.id === photo.albumId).title : "";
+    // Photos of the shown photo's album, for Prev / Next (derived, not stored).
+    const albumPhotos = photo ? photos.filter((p) => p.albumId === photo.albumId) : [];
+    const index = photo ? albumPhotos.indexOf(photo) : -1;
 
     // 3. HTML5 <dialog> ref binding
     const dialogRef = useRef(null);
+    // Id of the photo the dialog last showed: where focus returns on close.
+    const lastShownId = useRef(null);
 
     // 4. Open / close the native dialog to match the URL
     useEffect(() => {
         const dialog = dialogRef.current;
-        if (photo && !dialog.open) dialog.showModal();
-        else if (!photo && dialog.open) dialog.close();
+        if (photo) {
+            lastShownId.current = photo.id;
+            if (!dialog.open) {
+                dialog.showModal();
+                dialog.querySelector(".viewer__close")?.focus();
+            }
+            return;
+        }
+        if (dialog.open) dialog.close();
+        if (lastShownId.current !== null) {
+            restoreFocus(lastShownId.current);
+            lastShownId.current = null;
+        }
     }, [photo]);
+
+    /** Show another photo in the open dialog: replace, keep history state. */
+    function showPhoto(id) {
+        setSearchParams(
+            (prev) => {
+                const next = new URLSearchParams(prev);
+                next.set("photoId", id);
+                return next;
+            },
+            { replace: true, state: location.state }
+        );
+    }
+    const step = (delta) => showPhoto(albumPhotos[(index + delta + albumPhotos.length) % albumPhotos.length].id);
+
+    function handleKeyDown(event) {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "ArrowLeft") step(-1);
+        else if (event.key === "ArrowRight") step(1);
+        else return;
+        event.preventDefault();
+    }
 
     // 5. Close handler syncing back to the URL. Only photoId is removed: the
     // contract's setSearchParams({}) would also wipe every other parameter.
@@ -64,7 +123,7 @@ export default function PhotoGalleryLayout({ gallery }) {
     return (
         <section className="gallery-frame" aria-labelledby="gallery-title">
             <header className="gallery-header">
-                <h1 id="gallery-title">PUBG Vietnam Championship — Photo Gallery</h1>
+                <h1 id="gallery-title" tabIndex={-1}>PUBG Vietnam Championship — Photo Gallery</h1>
                 <p>Fictional coursework gallery. Illustrations are generated SVGs.</p>
             </header>
             <nav aria-label="Albums">
@@ -88,8 +147,22 @@ export default function PhotoGalleryLayout({ gallery }) {
                 </p>
             )}
             <Outlet />
-            <dialog ref={dialogRef} className="photo-dialog" aria-labelledby="photo-dialog-title" onClose={handleClose}>
-                {photo && <PhotoViewer photo={photo} albumTitle={albumTitle} />}
+            <dialog
+                ref={dialogRef}
+                className="photo-dialog"
+                aria-labelledby="photo-dialog-title"
+                onClose={handleClose}
+                onKeyDown={photo ? handleKeyDown : undefined}
+            >
+                {photo && (
+                    <PhotoViewer
+                        photo={photo}
+                        albumTitle={albumTitle}
+                        position={{ index, total: albumPhotos.length }}
+                        onPrev={() => step(-1)}
+                        onNext={() => step(1)}
+                    />
+                )}
             </dialog>
         </section>
     );
