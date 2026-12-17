@@ -1,0 +1,314 @@
+/* Vertical Reels viewport: one reel per dynamic viewport, mandatory snapping. */
+
+/* Immersive shell: the reels container owns scrolling; the page itself does not. */
+.app-shell--immersive {
+    display: block;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.app-shell--immersive .app-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 2;
+    max-width: none;
+    border-bottom: 0;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0));
+    color: #fff;
+    pointer-events: none;
+}
+
+.app-shell--immersive .app-header > * {
+    pointer-events: auto;
+}
+
+.app-shell--immersive .app-header p {
+    color: #e8eaed;
+}
+
+.app-shell--immersive .app-main {
+    max-width: none;
+    padding: 0;
+}
+
+/* Required scroll-snap architecture (PRD 01 §4.1). */
+.reels-container {
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior-y: contain;
+    background: #000;
+}
+
+.reels-container:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: -3px;
+}
+
+.reel-card {
+    position: relative;
+    height: 100dvh;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    /* Desktop: keep a 9:16 portrait column centred; mobile: full width. */
+    width: min(100%, calc(100dvh * 9 / 16));
+    margin-inline: auto;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+}
+
+.reel-card video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.reel-card__unavailable {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    margin: 0;
+    color: #e8eaed;
+}
+
+/* Caption sits above the native controls and never blocks them. */
+.reel-card__caption {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 4rem 1rem 4.5rem;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0));
+    pointer-events: none;
+}
+
+.reel-card__caption p {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    color: #e8eaed;
+}
+
+.reel-card__title {
+    margin: 0.25rem 0 0;
+    font-size: 1.15rem;
+    color: #fff;
+}
+
+.reel-card__position,
+.reel-card__source {
+    font-size: 0.8rem;
+    opacity: 0.85;
+}
+
+.reels-empty {
+    display: grid;
+    place-items: center;
+    height: 100dvh;
+    margin: 0;
+}
+
+/* View tabs (header). */
+.view-tabs ul {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.view-tabs__button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--color-control-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.view-tabs__button[aria-current="page"] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 600;
+}
+
+.view-tabs__button:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.app-header .view-tabs {
+    margin-inline-start: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .reels-container {
+        scroll-behavior: smooth;
+    }
+}
+
+/* ---------- PRD 02: native CSS ticker + accessible overlay controls ---------- */
+
+.reel-ticker {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    margin: 0;
+    padding-block: 0.35rem;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    color: #fff;
+    background: rgb(198 40 40 / 0.9);
+    pointer-events: none;
+}
+
+.reel-ticker__track {
+    display: inline-flex;
+    animation: reel-ticker 18s linear infinite;
+}
+
+.reel-ticker__track > span {
+    padding-inline-end: 0.5rem;
+}
+
+@keyframes reel-ticker {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+}
+
+/* Caption clears the ticker and the control column. */
+.reel-card__caption {
+    padding-bottom: 2.75rem;
+    padding-right: 4.75rem;
+}
+
+/* Overlay controls: right edge, above the ticker, always tappable. */
+.reel-controls {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 3rem;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.reel-controls__button {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 2px solid rgb(255 255 255 / 0.85);
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.reel-controls__button:hover {
+    background: rgb(0 0 0 / 0.75);
+    transform: scale(1.06);
+}
+
+.reel-controls__button:active {
+    transform: scale(0.94);
+}
+
+.reel-controls__button:focus-visible {
+    outline: 3px solid #8ab4f8;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reel-ticker__track {
+        animation: none;
+    }
+
+    .reel-controls__button {
+        transition: none;
+    }
+}
+
+/* ---------- PRD 04: endorsement counter ---------- */
+
+.reel-controls__endorse {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.reel-controls__button--endorse {
+    border-color: #ff8a80;
+    background: rgb(198 40 40 / 0.85);
+}
+
+.reel-controls__button--endorse:hover {
+    background: rgb(198 40 40 / 1);
+}
+
+.reel-controls__button[aria-disabled="true"] {
+    cursor: progress;
+    opacity: 0.7;
+    transform: none;
+}
+
+.reel-controls__count {
+    min-width: 48px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+    font-variant-numeric: tabular-nums;
+}
+
+.reel-card__error {
+    position: absolute;
+    right: 5rem;           /* clears the 48px control column */
+    left: 0.75rem;
+    bottom: 13.5rem;
+    z-index: 3;
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: #8e0000;
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+}
+
+.reels-empty {
+    flex-direction: column;
+    gap: 1rem;
+    text-align: center;
+}
+
+.reels-retry {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5rem 1.25rem;
+    border: 1px solid var(--color-control-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.reels-retry:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+}
