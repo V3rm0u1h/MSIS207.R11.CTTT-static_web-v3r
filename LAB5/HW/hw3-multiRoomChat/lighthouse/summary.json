@@ -1,0 +1,50 @@
+{
+  "url": "http://localhost:4193/",
+  "fetchedAt": "2026-12-17T19:27:59.280Z",
+  "lighthouseVersion": "13.9.0",
+  "formFactor": "mobile",
+  "scores": {
+    "performance": 99,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  },
+  "accessibilityTarget": 95,
+  "failedAudits": [
+    {
+      "id": "total-blocking-time",
+      "title": "Total Blocking Time",
+      "score": 0.98
+    },
+    {
+      "id": "max-potential-fid",
+      "title": "Max Potential First Input Delay",
+      "score": 0.87
+    },
+    {
+      "id": "interactive",
+      "title": "Time to Interactive",
+      "score": 0.9
+    },
+    {
+      "id": "unused-javascript",
+      "title": "Reduce unused JavaScript",
+      "score": 0.5
+    },
+    {
+      "id": "cache-insight",
+      "title": "Use efficient cache lifetimes",
+      "score": 0.5
+    },
+    {
+      "id": "network-dependency-tree-insight",
+      "title": "Network dependency tree",
+      "score": 0
+    },
+    {
+      "id": "render-blocking-insight",
+      "title": "Render-blocking requests",
+      "score": 0
+    }
+  ]
+}

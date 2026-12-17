@@ -162,6 +162,13 @@ describe('production configuration', () => {
     expect(page.text).toContain('<title>hw3</title>');
     expect(page.headers['content-security-policy']).toMatch(/default-src 'self'/);
     expect((await request(prodApp).get('/api/v2/nope')).status).toBe(404);
+    // Missing files are 404, not index.html with 200 (Lighthouse flagged
+    // robots.txt as invalid; a stale /assets/*.js would fail with a MIME error).
+    for (const missing of ['/robots.txt', '/assets/index-stale.js', '/favicon.ico']) {
+      const res = await request(prodApp).get(missing);
+      expect(res.status).toBe(404);
+      expect(res.text).not.toContain('<title>hw3</title>');
+    }
     delete process.env.CLIENT_DIST;
   });
 });

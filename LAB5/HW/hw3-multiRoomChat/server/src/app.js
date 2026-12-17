@@ -34,8 +34,10 @@ function createApp({ serveClient = process.env.SERVE_CLIENT === 'true' } = {}) {
 
   if (serveClient && fs.existsSync(path.join(CLIENT_DIST, 'index.html'))) {
     app.use(express.static(CLIENT_DIST, { index: false, maxAge: '1h' }));
-    // SPA fallback for client-side routes (GET only, never /api).
-    app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(CLIENT_DIST, 'index.html')));
+    // SPA fallback for client-side routes only: GET, never /api, and never a
+    // path with a file extension (a missing robots.txt or stale /assets/*.js
+    // must be a 404, not index.html with 200).
+    app.get(/^\/(?!api\/)[^.]*$/, (req, res) => res.sendFile(path.join(CLIENT_DIST, 'index.html')));
   }
 
   app.use(notFoundHandler);

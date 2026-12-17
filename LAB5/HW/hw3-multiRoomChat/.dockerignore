@@ -1,0 +1,12 @@
+**/node_modules
+dist
+.env
+.env.*
+!.env.example
+server/.env
+e2e
+test-results
+playwright-report
+lighthouse
+firebase-debug.log
+*.md

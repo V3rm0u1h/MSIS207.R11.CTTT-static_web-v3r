@@ -1,0 +1,36 @@
+# Render Blueprint (render.com -> New -> Blueprint). Values marked sync:false
+# are entered in the dashboard and never stored in the repo.
+services:
+  - type: web
+    name: hw3-multi-room-chat
+    runtime: docker
+    rootDir: LAB5/HW/hw3-multiRoomChat
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v2/health
+    plan: free
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: PUSHER_APP_ID
+        sync: false
+      - key: PUSHER_KEY
+        sync: false
+      - key: PUSHER_SECRET
+        sync: false
+      - key: PUSHER_CLUSTER
+        sync: false
+      - key: VITE_FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: VITE_PUSHER_CLUSTER
+        sync: false
+      # Build args for the client stage (Render passes env vars as build args)
+      - key: VITE_FIREBASE_API_KEY
+        sync: false
+      - key: VITE_FIREBASE_PROJECT_ID
+        sync: false
+      - key: VITE_FIREBASE_APP_ID
+        sync: false
+      - key: VITE_PUSHER_KEY
+        sync: false
