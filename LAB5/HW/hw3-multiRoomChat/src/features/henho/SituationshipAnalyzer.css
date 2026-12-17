@@ -1,0 +1,148 @@
+/* Situationship Analyzer — mobile first (375px), widens at 48rem. */
+.situationship {
+  --sa-surface: #1f1b2b;
+  --sa-border: #4b4560;
+  --sa-text: #f8fafc;
+  --sa-muted: #cbd5e1;
+  --sa-accent: #c4b5fd;
+  --sa-button: #3b2f63;
+  --sa-button-hover: #4c3d80;
+  --sa-focus: #fde047;
+  --sa-danger-bg: #450a0a;
+  --sa-danger-border: #f87171;
+  --sa-ok-bg: #052e16;
+  --sa-ok-border: #4ade80;
+
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  color: var(--sa-text);
+  overflow-wrap: anywhere;
+}
+
+.situationship > header h2 { margin: 0; font-size: clamp(1.35rem, 5vw, 1.9rem); }
+.situationship > header p { margin: 0.25rem 0 0; color: var(--sa-muted); }
+
+.situationship h3 { margin: 0 0 0.75rem; font-size: 1.1rem; }
+.situationship p { margin: 0 0 0.75rem; }
+
+.situationship__card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--sa-border);
+  border-radius: 0.75rem;
+  background: var(--sa-surface);
+}
+
+/* Section A */
+.situationship__phase { display: grid; gap: 0.25rem; }
+.situationship__phase label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sa-muted);
+}
+.situationship__phase output {
+  font: 700 clamp(1.15rem, 6vw, 1.6rem) / 1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--sa-accent);
+}
+
+.situationship__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.situationship__actions li { flex: 1 1 12rem; min-width: 0; }
+
+.situationship button {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--sa-accent);
+  border-radius: 0.5rem;
+  background: var(--sa-button);
+  color: var(--sa-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.situationship button:hover { background: var(--sa-button-hover); }
+.situationship button[aria-disabled="true"] { cursor: progress; opacity: 0.75; }
+
+/* Visible keyboard focus for every interactive element. */
+.situationship :is(button, input):focus-visible {
+  outline: 3px solid var(--sa-focus);
+  outline-offset: 2px;
+}
+
+/* Section B */
+.situationship__form fieldset {
+  display: grid;
+  gap: 0.25rem 1rem;
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--sa-border);
+  border-radius: 0.5rem;
+}
+.situationship__form legend { padding: 0 0.25rem; font-weight: 600; }
+.situationship__form p { display: grid; gap: 0.3rem; min-width: 0; }
+.situationship__form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--sa-muted);
+  border-radius: 0.5rem;
+  background: #0f0d16;
+  color: var(--sa-text);
+  font: inherit;
+}
+.situationship__hint { color: var(--sa-muted); font-size: 0.9rem; }
+
+.situationship__metrics {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 0.4rem 1rem;
+  margin: 0;
+}
+.situationship__metrics dt { color: var(--sa-muted); }
+.situationship__metrics dd {
+  margin: 0;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  text-align: right;
+}
+
+/* Section C: text and icon carry the meaning; colour only reinforces it. */
+.situationship__alert {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--sa-ok-border);
+  border-radius: 0.5rem;
+  background: var(--sa-ok-bg);
+  font-weight: 700;
+}
+.situationship__alert[data-red-flag="true"] {
+  border-style: dashed;
+  border-color: var(--sa-danger-border);
+  background: var(--sa-danger-bg);
+}
+.situationship__alert output { min-width: 0; }
+
+.situationship__log ol { margin: 0; padding-left: 1.5rem; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.9rem; }
+
+@media (min-width: 48rem) {
+  .situationship { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .situationship > header,
+  .situationship__flag,
+  .situationship__log { grid-column: 1 / -1; }
+  .situationship__form fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .situationship__hint { grid-column: 1 / -1; }
+}

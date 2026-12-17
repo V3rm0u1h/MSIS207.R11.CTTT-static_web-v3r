@@ -1,0 +1,123 @@
+/* HW3 multi-room chat. Mobile first (375px). Contrast pairs (WCAG 1.4.3):
+   text #f8fafc on --bg #0f172a ≈ 17:1; bubble text #f8fafc on #1e293b ≈ 14:1;
+   own bubble #0f172a on #a5b4fc ≈ 9:1; muted #cbd5e1 on #1e293b ≈ 10:1. */
+:root {
+  color-scheme: dark;
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --border: #475569;
+  --text: #f8fafc;
+  --muted: #cbd5e1;
+  --accent: #a5b4fc;
+  --accent-text: #0f172a;
+  --focus: #fde047;
+  --danger: #fca5a5;
+  --target: 2.75rem; /* 44px minimum target (WCAG 2.5.5 AAA / 2.5.8) */
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+#root { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+a { color: var(--accent); }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.app-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0.5rem 1rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border);
+}
+.app-header h1 { margin: 0; font-size: 1.25rem; }
+.auth { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; }
+.auth__name, .auth__note { color: var(--muted); margin: 0; }
+.auth__error, .composer__error { color: var(--danger); }
+
+.button {
+  min-height: var(--target); min-width: var(--target);
+  padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 0.5rem;
+  background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+}
+.button:hover { border-color: var(--accent); }
+.button--primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.button:disabled { cursor: not-allowed; opacity: 0.7; }
+
+.app-main { min-width: 0; padding: 0.75rem; }
+
+/* Size container: the drawer reacts to the width available to the chat
+   workspace (main's content box), not the viewport. A container can't query
+   itself, so <main> is the container and the workspace grid inside adapts. */
+.app-main { container-type: inline-size; container-name: workspace; }
+.workspace {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.workspace__toggle { justify-self: start; }
+
+.drawer { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem; }
+.drawer[data-open="true"] { display: block; }
+.drawer__list { list-style: none; margin: 0; padding: 0.5rem; display: grid; gap: 0.5rem; }
+.drawer__room {
+  display: grid; gap: 0.125rem; width: 100%; min-height: var(--target);
+  padding: 0.625rem 0.75rem; text-align: start; font: inherit; color: var(--text);
+  background: transparent; border: 1px solid transparent; border-radius: 0.5rem; cursor: pointer;
+}
+.drawer__room:hover { border-color: var(--border); }
+.drawer__room[aria-current="page"] { background: var(--bg); border-color: var(--accent); }
+.drawer__label { font-weight: 600; }
+.drawer__room small { color: var(--muted); font-size: 0.875rem; }
+
+/* ≥ 600px of workspace: permanent sidebar, the toggle is not needed. */
+@container workspace (min-width: 600px) {
+  .workspace { grid-template-columns: 16rem minmax(0, 1fr); }
+  .workspace__toggle { display: none; }
+  .drawer, .drawer[data-open="false"] { display: block; grid-column: 1; grid-row: 1; align-self: start; }
+  .room { grid-column: 2; grid-row: 1; }
+}
+
+.room { min-width: 0; display: grid; gap: 0.75rem; align-content: start; }
+.room__header h2 { margin: 0; font-size: 1.25rem; }
+.room__header p, .room__notice { margin: 0; color: var(--muted); }
+
+.messages {
+  list-style: none; margin: 0; padding: 0.75rem; display: grid; gap: 0.5rem; align-content: start;
+  min-height: 12rem; max-height: 55dvh; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 0.75rem; background: var(--bg);
+}
+.bubble {
+  max-width: min(36rem, 90%); padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+  background: var(--surface); color: var(--text); overflow-wrap: anywhere;
+}
+.bubble--mine { justify-self: end; background: var(--accent); color: var(--accent-text); }
+.bubble__meta { margin: 0; font-size: 0.875rem; }
+.bubble__text { margin: 0.125rem 0 0; white-space: pre-wrap; }
+
+.composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: end; }
+.composer__input {
+  min-height: var(--target); width: 100%; resize: vertical; padding: 0.5rem 0.75rem; font: inherit;
+  color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 0.5rem;
+}
+.composer__input::placeholder { color: var(--muted); }
+.composer__error { grid-column: 1 / -1; margin: 0; }
+
+.room__tools { border: 1px solid var(--border); border-radius: 0.75rem; padding: 0 0.75rem; }
+.room__tools > summary { min-height: var(--target); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.room__tools[open] { padding-bottom: 0.75rem; }
+.brief h3 { margin: 0 0 0.5rem; }
+.brief a { display: inline-block; min-height: var(--target); padding-block: 0.6rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

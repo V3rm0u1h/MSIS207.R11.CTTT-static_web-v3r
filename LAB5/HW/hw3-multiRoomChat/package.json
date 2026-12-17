@@ -1,0 +1,36 @@
+{
+  "name": "multi-room-chat",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:stack": "vite --mode stack",
+    "build": "vite build",
+    "build:stack": "vite build --mode stack",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "emulators": "npx --yes firebase-tools@15 emulators:start --only auth --project demo-hw3",
+    "test:e2e": "playwright test",
+    "lighthouse": "node scripts/lighthouse.mjs"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0",
+    "pusher-js": "^8.6.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.1",
+    "@vitejs/plugin-react": "^6.1.2",
+    "jsdom": "^30.1.3",
+    "lighthouse": "^13.0.0",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  }
+}
