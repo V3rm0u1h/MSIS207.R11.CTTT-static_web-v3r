@@ -56,3 +56,45 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   .sidebar ul { flex-direction: column; }
   .sidebar a { display: block; }
 }
+
+/* ---- appeal: SLA, form, inspector ---- */
+.dossier { display: grid; gap: 1rem; }
+.appeal { display: grid; gap: 1rem; }
+.sla__clock { margin: 0 0 0.5rem; font-size: 1.15rem; }
+.sla__clock time { color: var(--tb-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sla[data-expired="true"] .sla__clock time { color: var(--tb-danger); }
+.sla [role="status"]:empty { display: none; }
+.sla [role="status"] { color: var(--tb-danger); font-weight: 600; }
+.sla__deadline { margin: 0; color: var(--tb-muted); }
+.appeal__closed { margin: 0; color: var(--tb-muted); }
+
+.appeal-form { display: grid; gap: 0.25rem; }
+.field-group { display: grid; gap: 0.3rem; margin: 0 0 0.75rem; }
+.field-group input, .field-group textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--tb-border);
+  border-radius: 0.4rem;
+  background: var(--tb-background);
+  color: var(--tb-text);
+  font: inherit;
+}
+.field-group [aria-invalid="true"] { border-color: var(--tb-danger); }
+.field-hint { color: var(--tb-muted); font-size: 0.9rem; }
+.field-error { color: var(--tb-danger); font-weight: 600; }
+.field-error::before { content: "⚠ "; }
+.appeal-form__actions { margin: 0.25rem 0 0; }
+.appeal-form button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.2rem;
+  border: 1px solid var(--tb-accent);
+  border-radius: 999px;
+  background: var(--tb-button);
+  color: var(--tb-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.appeal-form button[aria-disabled="true"] { cursor: progress; }
+.show-data h3 { margin-top: 0; }
