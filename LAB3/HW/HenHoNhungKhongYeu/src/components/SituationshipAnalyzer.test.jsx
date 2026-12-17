@@ -392,3 +392,62 @@ describe('ghosting timeout', () => {
     expect(status().textContent).toBe(RED_FLAG_MESSAGE);
   });
 });
+
+describe('accessible interface', () => {
+  it('is an article named "Hen Ho Khong Yeu Analyzer" with sections A, B and C', () => {
+    render(<SituationshipAnalyzer />);
+    const article = screen.getByRole('article', { name: 'Hen Ho Khong Yeu Analyzer' });
+    const regions = within(article).getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'));
+    const names = regions.map((id) => document.getElementById(id).textContent);
+    expect(names).toEqual(['Relationship phase', 'Asymmetric effort meter', 'Red-flag warning', 'Signal log']);
+  });
+
+  it('announces the red flag through a polite status output, with text not colour alone', () => {
+    render(<SituationshipAnalyzer />);
+    const alert = within(screen.getByRole('region', { name: 'Red-flag warning' })).getByRole('status');
+    expect(alert.tagName).toBe('OUTPUT');
+    expect(alert.getAttribute('aria-live')).toBe('polite');
+    expect(alert.textContent).toBe(RED_FLAG_MESSAGE);
+    fireEvent.change(myInput(), { target: { value: '500' } });
+    expect(alert.textContent).toBe(STABLE_MESSAGE);
+  });
+
+  it('labels every input through a useId-generated id', () => {
+    render(<SituationshipAnalyzer />);
+    for (const input of document.querySelectorAll('input')) {
+      expect(input.id).toMatch(/^_r_|^:r/);
+      expect(document.querySelector(`label[for="${CSS.escape(input.id)}"]`)).not.toBeNull();
+      expect(input.getAttribute('aria-describedby')).toBeTruthy();
+    }
+  });
+
+  it('renders all buttons as native, keyboard-operable buttons with descriptive text', () => {
+    render(<SituationshipAnalyzer />);
+    for (const button of screen.getAllByRole('button')) {
+      expect(button.tagName).toBe('BUTTON');
+      expect(button.getAttribute('type')).toBe('button');
+      expect(button.textContent.length).toBeGreaterThan(5);
+    }
+  });
+
+  it('operates the FSM and the inputs from the keyboard', async () => {
+    const user = userEvent.setup();
+    render(<Fast />);
+    await user.tab();
+    expect(document.activeElement.textContent).toBe(CONFIRM);
+    await user.tab();
+    expect(document.activeElement.textContent).toBe(EXIT);
+    await user.tab();
+    expect(document.activeElement).toBe(myInput());
+    await user.keyboard('5');
+    expect(myInput().value).toBe('5'); // Tab selects the value, so typing replaces it
+    expect(metric('my-impact')).toBe('5 × 0.1 = 0.5');
+
+    screen.getByRole('button', { name: EXIT }).focus();
+    await user.keyboard('{Enter}');
+    expect(phaseOutput().textContent).toBe('GHOSTED_EXIT');
+    screen.getByRole('button', { name: 'Reset analyzer' }).focus();
+    await user.keyboard(' ');
+    expect(phaseOutput().textContent).toBe('FRIENDS');
+  });
+});

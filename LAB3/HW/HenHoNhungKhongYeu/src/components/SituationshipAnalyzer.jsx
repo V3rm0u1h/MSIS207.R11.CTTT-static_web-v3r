@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useId, useState } from 'react';
+import './SituationshipAnalyzer.css';
 
 /* ------------------------------------------------------------------ *
  * Finite State Machine contract
@@ -204,10 +205,11 @@ export function SituationshipAnalyzer({
   const effortDifference = myImpact - rivalImpact;
   const isRedFlag = phase === 'DATING_NO_LOVE' && myImpact < rivalImpact;
 
-  const titleId = useId();
+  const phaseTitleId = useId();
   const phaseId = useId();
   const logTitleId = useId();
   const effortTitleId = useId();
+  const alertTitleId = useId();
   const myTriesId = useId();
   const rivalTriesId = useId();
   const effortHintId = useId();
@@ -293,28 +295,32 @@ export function SituationshipAnalyzer({
   }
 
   return (
-    <article aria-labelledby={titleId}>
+    <article className="situationship" aria-label="Hen Ho Khong Yeu Analyzer">
       <header>
-        <h2 id={titleId}>Situationship Analyzer</h2>
+        <h2>Situationship Analyzer</h2>
+        <p>Em có trăm lần chẳng bằng ai đó một phần.</p>
       </header>
 
-      <section aria-label="Relationship phase">
-        <p>
-          <label htmlFor={phaseId}>Current status</label>{' '}
-          <output id={phaseId}>{phase}</output>
+      {/* Section A — relationship phase */}
+      <section className="situationship__card" aria-labelledby={phaseTitleId}>
+        <h3 id={phaseTitleId}>Relationship phase</h3>
+        <p className="situationship__phase">
+          <label htmlFor={phaseId}>Current status</label>
+          <output id={phaseId} data-phase={phase}>{phase}</output>
         </p>
         {phase === 'DATING_NO_LOVE' && (
-          <p data-timer-status>
+          <p role="status" aria-live="polite" data-timer-status>
             {isCheckingResponse
               ? 'Checking mutual response… ghosting timer cancelled.'
               : `Ghosting timer running: respond within ${ghostingTimeoutMs / 1000} seconds.`}
           </p>
         )}
-        <menu aria-label="Phase transitions">
+        <menu className="situationship__actions" aria-label="Phase transitions">
           {availableActions(phase).map((action) => (
             <li key={action}>
               <button
                 type="button"
+                data-action={action}
                 aria-disabled={action === 'CONFIRM_COMMITMENT' && isCheckingResponse ? 'true' : undefined}
                 onClick={() => dispatch(action)}
               >
@@ -325,9 +331,10 @@ export function SituationshipAnalyzer({
         </menu>
       </section>
 
-      <section aria-labelledby={effortTitleId}>
+      {/* Section B — asymmetric effort meter */}
+      <section className="situationship__card" aria-labelledby={effortTitleId}>
         <h3 id={effortTitleId}>Asymmetric effort meter</h3>
-        <form onSubmit={(event) => event.preventDefault()}>
+        <form className="situationship__form" onSubmit={(event) => event.preventDefault()}>
           <fieldset>
             <legend>Tries</legend>
             <p>
@@ -356,11 +363,17 @@ export function SituationshipAnalyzer({
                 onChange={(event) => updateEffort('RIVAL', event.target.value)}
               />
             </p>
-            <p id={effortHintId}>Non-negative numbers only; invalid values are ignored.</p>
+            <p id={effortHintId} className="situationship__hint">
+              Non-negative numbers only; invalid values are ignored.
+            </p>
           </fieldset>
         </form>
 
-        <dl>
+        <dl className="situationship__metrics">
+          <dt>My tries</dt>
+          <dd data-metric="my-tries">{formatScore(myTries)}</dd>
+          <dt>Rival tries</dt>
+          <dd data-metric="rival-tries">{formatScore(rivalTries)}</dd>
           <dt>My impact</dt>
           <dd data-metric="my-impact">
             {formatScore(myTries)} × {MY_WEIGHT} = {formatScore(myImpact)}
@@ -372,13 +385,20 @@ export function SituationshipAnalyzer({
           <dt>Effort difference</dt>
           <dd data-metric="difference">{formatScore(effortDifference)}</dd>
         </dl>
+      </section>
 
-        <p>
-          Status: <output data-red-flag={isRedFlag}>{isRedFlag ? RED_FLAG_MESSAGE : STABLE_MESSAGE}</output>
+      {/* Section C — red-flag warning (text + icon, never colour alone) */}
+      <section className="situationship__card situationship__flag" aria-labelledby={alertTitleId}>
+        <h3 id={alertTitleId}>Red-flag warning</h3>
+        <p className="situationship__alert" data-red-flag={isRedFlag}>
+          <span aria-hidden="true">{isRedFlag ? '⚠' : '✓'}</span>
+          <output role="status" aria-live="polite">
+            {isRedFlag ? RED_FLAG_MESSAGE : STABLE_MESSAGE}
+          </output>
         </p>
       </section>
 
-      <section aria-labelledby={logTitleId}>
+      <section className="situationship__card situationship__log" aria-labelledby={logTitleId}>
         <h3 id={logTitleId}>Signal log</h3>
         {signals.length === 0 ? (
           <p>No signals yet.</p>
