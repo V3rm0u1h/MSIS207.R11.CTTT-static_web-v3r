@@ -18,7 +18,7 @@ const CASE = {
     banDate: "2026-09-23",
     timeline: [
         { id: "day-1", date: "2026-09-17", title: "Day 1", sources: [{ url: "https://a" }] },
-        { id: "first-notice", date: "2026-09-18", title: "First notice", sources: [{ url: "https://a" }] },
+        { id: "first-notice", date: "2026-09-18", dateLabel: "17–19 Sep 2026 (exact date not reported)", title: "First notice", sources: [{ url: "https://a" }] },
         { id: "second-notice", date: "2026-09-19", title: "Excluded", sources: [{ url: "https://a" }] },
         { id: "ruling", date: "2026-09-23", title: "Permanent ban", sources: [{ url: "https://b" }] }
     ]
@@ -92,8 +92,18 @@ describe("compareBanTimeline (readOnlyHint: true)", () => {
         const data = payload(await tool.execute({ player: "Himass" }));
         expect(data.ruling).toEqual({ date: "2026-09-23", publisher: "KRAFTON" });
         expect(data.officialLog.map((e) => e.id)).toEqual(["day-1", "first-notice", "second-notice", "ruling"]);
-        expect(data.clips[0]).toMatchObject({ reelId: "himass-d1-a", phase: "before-first-notice", daysBeforeRuling: 6, frameMs: 16.67, provenanceConflict: false });
+        expect(data.clips[0]).toMatchObject({ reelId: "himass-d1-a", phase: "before-exclusion", daysBeforeRuling: 6, frameMs: 16.67, provenanceConflict: false });
         expect(data.findings).toEqual([]);
+    });
+
+    it("never uses the approximately dated first notice as a phase boundary", async () => {
+        const data = payload(await tool.execute({ player: "Himass" }));
+        expect(data.officialLog.find((e) => e.id === "first-notice").approximate).toBe(true);
+        const onDay18 = createCompareBanTimelineTool({
+            getCase,
+            getReels: async () => [reel("himass-x", "Himass", "asia-stars-day-2", { recordedAt: "2026-09-18T09:00:00.000Z" })]
+        });
+        expect(payload(await onDay18.execute({ player: "Himass" })).clips[0].phase).toBe("before-exclusion");
     });
 
     it("reports a clip dated after the exclusion as a provenance conflict", async () => {

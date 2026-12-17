@@ -1,0 +1,26 @@
+# Crawler policy for the #JusticeForHimassTanVuu copilot.
+# Pages and the agent directory may be read; the JSON API (live data,
+# writes, per-voter state) is never crawled; AI-training crawlers are
+# not allowed anywhere.
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: *
+Allow: /$
+Allow: /llms.txt
+Allow: /robots.txt
+Disallow: /api/
+Disallow: /*?

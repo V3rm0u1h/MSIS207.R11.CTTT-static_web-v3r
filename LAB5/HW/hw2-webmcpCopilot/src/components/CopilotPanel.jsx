@@ -5,8 +5,7 @@ import { fetchCaseFile } from "../api/caseApi";
 import { analyzeTelemetry, compareTimeline } from "../mcp/analysis";
 
 const PHASE_LABELS = {
-    "before-first-notice": "Before the first notice",
-    "between-notices": "Between the notices",
+    "before-exclusion": "Before the 19 Sep exclusion",
     "after-exclusion": "After the 19 Sep exclusion",
     "after-ruling": "After the ruling"
 };

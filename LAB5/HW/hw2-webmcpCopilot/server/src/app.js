@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const reelRoutes = require('./routes/reel.routes');
 const caseRoutes = require('./routes/case.routes');
 const appealRoutes = require('./routes/appeal.routes');
+const chatRoutes = require('./routes/chat.routes');
 const { errorHandler, notFoundHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -22,6 +23,7 @@ app.get('/api/v2/health', (req, res) => {
 app.use(reelRoutes);
 app.use(caseRoutes);
 app.use(appealRoutes);
+app.use(chatRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

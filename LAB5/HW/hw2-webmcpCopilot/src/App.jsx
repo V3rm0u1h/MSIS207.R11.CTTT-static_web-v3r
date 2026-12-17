@@ -8,6 +8,7 @@ import FilterBar from "./components/FilterBar";
 import CaseTimeline from "./components/CaseTimeline";
 import CopilotPanel from "./components/CopilotPanel";
 import AppealForm from "./components/AppealForm";
+import ChatStream from "./components/ChatStream";
 import ConsentHost from "./components/ConsentHost";
 import { createDraftCommunityAppealTool } from "./mcp/draftCommunityAppeal";
 import { useEvidenceLoader, useFilterActions } from "./hooks/useEvidence";
@@ -63,6 +64,7 @@ function Dashboard() {
             {activeTab === "copilot" && (
                 <CopilotPanel>
                     <AppealForm />
+                    <ChatStream />
                 </CopilotPanel>
             )}
             <ConsentHost />

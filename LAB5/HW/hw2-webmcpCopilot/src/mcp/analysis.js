@@ -39,21 +39,23 @@ export function analyzeTelemetry(reels) {
 const dayOf = (iso) => iso.slice(0, 10);
 const DAY_MS = 86_400_000;
 
-// Where a clip sits relative to the official notices. The ids are the case
-// file's timeline ids (server/src/data/caseTimeline.js).
+// Where a clip sits relative to the official notices. Only exactly dated
+// entries may be boundaries: the first notice is reported as "17–19 Sep,
+// exact date not reported" (it has a dateLabel), so it cannot split clips.
+// The ids are the case file's timeline ids (server/src/data/caseTimeline.js).
 export function phaseOf(recordedDay, log) {
-    const date = (id) => log.find((e) => e.id === id)?.date;
-    const first = date("first-notice");
+    const date = (id) => log.find((e) => e.id === id && !e.approximate)?.date;
     const exclusion = date("second-notice");
     const ruling = date("ruling");
-    if (first && recordedDay < first) return "before-first-notice";
-    if (exclusion && recordedDay < exclusion) return "between-notices";
+    if (exclusion && recordedDay < exclusion) return "before-exclusion";
     if (ruling && recordedDay < ruling) return "after-exclusion";
     return "after-ruling";
 }
 
 export function compareTimeline(caseFile, reels, player) {
-    const log = caseFile.timeline.map(({ id, date, title, sources }) => ({ id, date, title, sources: sources.map((s) => s.url) }));
+    const log = caseFile.timeline.map(({ id, date, dateLabel, title, sources }) => ({
+        id, date, approximate: typeof dateLabel === "string", title, sources: sources.map((s) => s.url)
+    }));
     const exclusion = log.find((e) => e.id === "second-notice")?.date;
     const ruling = caseFile.banDate;
 
