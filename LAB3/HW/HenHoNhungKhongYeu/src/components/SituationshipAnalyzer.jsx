@@ -36,8 +36,8 @@ export const ACTION_LABELS = Object.freeze({
 });
 
 const ACTIONS = Object.freeze(Object.keys(ACTION_LABELS));
-export const ACTORS = Object.freeze(['EM', 'SYSTEM']);
-export const SIGNAL_TYPES = Object.freeze([...ACTIONS]);
+export const ACTORS = Object.freeze(['EM', 'RIVAL', 'SYSTEM']);
+export const SIGNAL_TYPES = Object.freeze([...ACTIONS, 'EFFORT_UPDATED']);
 
 /* ------------------------------------------------------------------ *
  * Type guards (Project Rule 2)
@@ -101,8 +101,31 @@ export function createSignal({ type, actor, steps, multiplier }) {
   });
 }
 
-/** Weight of one of "Em"'s tries. */
+/*
+ * "Em có trăm lần (100x weight 0.1) chẳng bằng ai đó một phần (1x weight 50)."
+ * Quantity alone never decides the impact: each side's tries carry a weight.
+ */
 export const MY_WEIGHT = 0.1;
+export const RIVAL_WEIGHT = 50.0;
+export const DEFAULT_MY_TRIES = 100;
+export const DEFAULT_RIVAL_TRIES = 1;
+
+export const RED_FLAG_MESSAGE = 'RED-FLAG: Hẹn hò nhưng không yêu — Giải phóng bộ nhớ!';
+export const STABLE_MESSAGE = 'OK: Stable!';
+
+/**
+ * Parses raw input text into a non-negative effort count. Returns `null`
+ * (reject) for empty, non-numeric, infinite or negative input.
+ */
+export function parseTries(raw) {
+  if (typeof raw !== 'string' || raw.trim() === '') return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+const scoreFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+/** Display helper: avoids floating-point noise such as 0.30000000000000004. */
+export const formatScore = (value) => scoreFormat.format(value);
 
 /* ------------------------------------------------------------------ *
  * Component
@@ -116,10 +139,23 @@ export function SituationshipAnalyzer({ initialPhase = 'DATING_NO_LOVE' } = {}) 
   const [phase, setPhase] = useState(initialPhase);
   // Immutable, append-only action log.
   const [signals, setSignals] = useState([]);
+  // Raw effort inputs. Impacts and the red flag are derived below, never stored.
+  const [myTries, setMyTries] = useState(DEFAULT_MY_TRIES);
+  const [rivalTries, setRivalTries] = useState(DEFAULT_RIVAL_TRIES);
+
+  // Pure derived state, recalculated on every render.
+  const myImpact = myTries * MY_WEIGHT;
+  const rivalImpact = rivalTries * RIVAL_WEIGHT;
+  const effortDifference = myImpact - rivalImpact;
+  const isRedFlag = phase === 'DATING_NO_LOVE' && myImpact < rivalImpact;
 
   const titleId = useId();
   const phaseId = useId();
   const logTitleId = useId();
+  const effortTitleId = useId();
+  const myTriesId = useId();
+  const rivalTriesId = useId();
+  const effortHintId = useId();
 
   function dispatch(action) {
     const next = transition(phase, action);
@@ -132,6 +168,22 @@ export function SituationshipAnalyzer({ initialPhase = 'DATING_NO_LOVE' } = {}) 
       multiplier: MY_WEIGHT,
     });
     setPhase(next);
+    setSignals((prev) => [...prev, signal]);
+  }
+
+  function updateEffort(actor, raw) {
+    const tries = parseTries(raw);
+    if (tries === null) return; // rejected: keep the last valid value
+
+    const isMine = actor === 'EM';
+    const signal = createSignal({
+      type: 'EFFORT_UPDATED',
+      actor,
+      steps: tries,
+      multiplier: isMine ? MY_WEIGHT : RIVAL_WEIGHT,
+    });
+    if (isMine) setMyTries(tries);
+    else setRivalTries(tries);
     setSignals((prev) => [...prev, signal]);
   }
 
@@ -155,6 +207,59 @@ export function SituationshipAnalyzer({ initialPhase = 'DATING_NO_LOVE' } = {}) 
             </li>
           ))}
         </menu>
+      </section>
+
+      <section aria-labelledby={effortTitleId}>
+        <h3 id={effortTitleId}>Asymmetric effort meter</h3>
+        <form onSubmit={(event) => event.preventDefault()}>
+          <fieldset>
+            <legend>Tries</legend>
+            <p>
+              <label htmlFor={myTriesId}>My tries (weight {MY_WEIGHT})</label>
+              <input
+                id={myTriesId}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="1"
+                value={myTries}
+                aria-describedby={effortHintId}
+                onChange={(event) => updateEffort('EM', event.target.value)}
+              />
+            </p>
+            <p>
+              <label htmlFor={rivalTriesId}>Rival tries (weight {RIVAL_WEIGHT})</label>
+              <input
+                id={rivalTriesId}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="1"
+                value={rivalTries}
+                aria-describedby={effortHintId}
+                onChange={(event) => updateEffort('RIVAL', event.target.value)}
+              />
+            </p>
+            <p id={effortHintId}>Non-negative numbers only; invalid values are ignored.</p>
+          </fieldset>
+        </form>
+
+        <dl>
+          <dt>My impact</dt>
+          <dd data-metric="my-impact">
+            {formatScore(myTries)} × {MY_WEIGHT} = {formatScore(myImpact)}
+          </dd>
+          <dt>Rival impact</dt>
+          <dd data-metric="rival-impact">
+            {formatScore(rivalTries)} × {RIVAL_WEIGHT} = {formatScore(rivalImpact)}
+          </dd>
+          <dt>Effort difference</dt>
+          <dd data-metric="difference">{formatScore(effortDifference)}</dd>
+        </dl>
+
+        <p>
+          Status: <output data-red-flag={isRedFlag}>{isRedFlag ? RED_FLAG_MESSAGE : STABLE_MESSAGE}</output>
+        </p>
       </section>
 
       <section aria-labelledby={logTitleId}>

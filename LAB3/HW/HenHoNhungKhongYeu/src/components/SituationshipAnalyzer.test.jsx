@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App.jsx';
 import {
+  MY_WEIGHT,
   PHASES,
+  RED_FLAG_MESSAGE,
+  RIVAL_WEIGHT,
+  STABLE_MESSAGE,
+  parseTries,
   SituationshipAnalyzer,
   availableActions,
   createSignal,
@@ -122,7 +127,93 @@ describe('<SituationshipAnalyzer />', () => {
   });
 });
 
+const myInput = () => screen.getByLabelText(/^My tries/);
+const rivalInput = () => screen.getByLabelText(/^Rival tries/);
+const metric = (name) => document.querySelector(`[data-metric="${name}"]`).textContent;
+const status = () => screen.getByText(/^(RED-FLAG|OK):/);
+
+describe('asymmetric effort scoring', () => {
+  it('parses only non-negative numbers', () => {
+    expect(parseTries('100')).toBe(100);
+    expect(parseTries('0')).toBe(0);
+    expect(parseTries('2.5')).toBe(2.5);
+    expect(parseTries('')).toBeNull();
+    expect(parseTries('  ')).toBeNull();
+    expect(parseTries('-1')).toBeNull();
+    expect(parseTries('abc')).toBeNull();
+    expect(parseTries('Infinity')).toBeNull();
+    expect(parseTries(5)).toBeNull();
+  });
+
+  it('uses weights 0.1 and 50', () => {
+    expect(MY_WEIGHT).toBe(0.1);
+    expect(RIVAL_WEIGHT).toBe(50);
+  });
+
+  it('starts at 100 vs 1 tries: impact 10 vs 50, red flag while dating', () => {
+    render(<SituationshipAnalyzer />);
+    expect(myInput().value).toBe('100');
+    expect(rivalInput().value).toBe('1');
+    expect(metric('my-impact')).toBe('100 × 0.1 = 10');
+    expect(metric('rival-impact')).toBe('1 × 50 = 50');
+    expect(metric('difference')).toBe('-40');
+    expect(status().textContent).toBe(RED_FLAG_MESSAGE);
+  });
+
+  it('updates scores and clears the red flag immediately on input', () => {
+    render(<SituationshipAnalyzer />);
+    fireEvent.change(myInput(), { target: { value: '600' } });
+    expect(metric('my-impact')).toBe('600 × 0.1 = 60');
+    expect(status().textContent).toBe(STABLE_MESSAGE);
+
+    fireEvent.change(rivalInput(), { target: { value: '2' } });
+    expect(metric('rival-impact')).toBe('2 × 50 = 100');
+    expect(status().textContent).toBe(RED_FLAG_MESSAGE);
+
+    fireEvent.change(myInput(), { target: { value: '3' } });
+    expect(metric('my-impact')).toBe('3 × 0.1 = 0.3');
+  });
+
+  it('rejects negative or empty input and keeps the last valid value', () => {
+    render(<SituationshipAnalyzer />);
+    fireEvent.change(myInput(), { target: { value: '-5' } });
+    fireEvent.change(rivalInput(), { target: { value: '' } });
+    expect(myInput().value).toBe('100');
+    expect(rivalInput().value).toBe('1');
+    expect(metric('my-impact')).toBe('100 × 0.1 = 10');
+    expect(logItems()).toHaveLength(0);
+  });
+
+  it('only raises the red flag in DATING_NO_LOVE', async () => {
+    const user = userEvent.setup();
+    render(<SituationshipAnalyzer />);
+    await user.click(screen.getByRole('button', { name: 'Confirm mutual commitment' }));
+    expect(screen.getByLabelText('Current status').textContent).toBe('OFFICIAL_LOVE');
+    expect(status().textContent).toBe(STABLE_MESSAGE);
+  });
+
+  it('logs each valid effort change as an immutable EFFORT_UPDATED signal', async () => {
+    const user = userEvent.setup();
+    render(<SituationshipAnalyzer />);
+    fireEvent.change(myInput(), { target: { value: '120' } });
+    fireEvent.change(rivalInput(), { target: { value: '3' } });
+    await user.click(screen.getByRole('button', { name: 'End interaction' }));
+    expect(logItems().map((li) => li.textContent)).toEqual([
+      'EFFORT_UPDATED · EM · 120 × 0.1',
+      'EFFORT_UPDATED · RIVAL · 3 × 50',
+      'END_INTERACTION · EM · 1 × 0.1',
+    ]);
+  });
+});
+
 describe('source rules', () => {
+  it('derives scores without extra state or effects', () => {
+    expect(SOURCE).toMatch(/const myImpact = myTries \* MY_WEIGHT;/);
+    expect(SOURCE).toMatch(/const rivalImpact = rivalTries \* RIVAL_WEIGHT;/);
+    expect(SOURCE).not.toMatch(/useState\([^)]*Impact/);
+    expect(SOURCE).not.toMatch(/\[\s*(isRedFlag|myImpact|rivalImpact)\s*,/);
+  });
+
   it('has a single phase state and no relationship Booleans', () => {
     expect(SOURCE.match(/useState\(initialPhase\)/g)).toHaveLength(1);
     expect(SOURCE).not.toMatch(/\[\s*is[A-Z]\w*\s*,\s*setIs/);
