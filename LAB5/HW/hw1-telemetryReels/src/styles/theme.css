@@ -1,4 +1,5 @@
-/* Theme tokens. The active set is chosen by React via data-theme={state.theme}.
+/* Theme tokens. The active set is chosen by AppProvider, which syncs
+   state.theme to <html data-theme> in one effect (slide 23 contract).
    Contrast (WCAG 2.2): text >= 13.9:1, muted >= 5.6:1, accent text >= 5.5:1,
    control borders and focus rings >= 3:1 against their backgrounds. */
 [data-theme="dark"] {
@@ -39,7 +40,7 @@ body {
     line-height: 1.5;
 }
 
-.app-shell {
+#root {
     background: var(--color-bg);
     color: var(--color-text);
     transition: background-color 0.2s ease, color 0.2s ease;
@@ -83,7 +84,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .app-shell {
+    #root {
         transition: none;
     }
 }

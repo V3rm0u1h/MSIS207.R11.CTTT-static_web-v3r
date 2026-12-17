@@ -2,54 +2,73 @@ import { memo, useEffect, useId, useRef } from "react";
 import { toSafeUrl } from "../utils/safeUrl";
 import { useMediaFlag } from "../hooks/useMediaFlag";
 import { useEndorsement } from "../hooks/useEndorsement";
+import { assertTelemetry, tickerText } from "../lib/telemetry";
+import TelemetryHud from "./TelemetryHud";
 
 const asText = (value) => (typeof value === "string" ? value.trim() : "");
 const PLAY_EVENTS = ["play", "pause", "emptied"];
 const VOLUME_EVENTS = ["volumechange"];
+export const VISIBILITY_THRESHOLD = 0.75;
 
-// One full-viewport reel. Plays only while >= 75% visible, so at most one
-// reel plays at a time; everything offscreen is paused.
+// Rule 2: a reel without a stable id or valid telemetry is a programming
+// error upstream (the API client filters those out), so fail loudly.
+function assertClip(clip) {
+    if (clip === null || typeof clip !== "object" || typeof clip.clip_id !== "string" || clip.clip_id === "") {
+        throw new TypeError("ReelCard needs a clip with a string clip_id");
+    }
+    return assertTelemetry(clip);
+}
+
+// One full-viewport handcam reel (slide 24 contract). It plays only while at
+// least 75% visible, so at most one reel decodes at a time.
 function ReelCard({ clip, index, total }) {
-    const captionId = useId();
+    const telemetry = assertClip(clip);
+    const baseId = useId();
+    const titleId = `${baseId}-title`;
     const containerRef = useRef(null);
     const videoRef = useRef(null);
 
-    const src = toSafeUrl(clip?.videoUrl);
-    const title = asText(clip?.title) || "Untitled clip";
-    const description = asText(clip?.description);
-    const source = asText(clip?.source);
+    const src = toSafeUrl(clip.videoUrl);
+    const title = asText(clip.title) || "Untitled clip";
+    const description = asText(clip.description);
+    const source = asText(clip.source);
     const position = `Reel ${index + 1} of ${total}`;
 
-    // Derived from the element itself, not mirrored into useState.
+    // Read from the <video> element itself, never mirrored into useState.
     const paused = useMediaFlag(videoRef, "paused", PLAY_EVENTS);
     const muted = useMediaFlag(videoRef, "muted", VOLUME_EVENTS);
+    const isPlaying = !paused;
 
-    // Count shown is always the server's value; nothing is incremented locally.
-    const { count, pending, error, endorse } = useEndorsement(clip.clip_id, clip.endorsements, clip.signed);
-    const countLabel = `${count} ${count === 1 ? "endorsement" : "endorsements"}`;
+    // Count and signed state only ever come from the server.
+    const { count, signed, pending, error, endorse } = useEndorsement(clip.clip_id, clip.endorsements, clip.signed);
+    const countLabel = `${count} ${count === 1 ? "signature" : "signatures"}`;
 
-    // One observer per card, created once and disconnected on unmount.
+    // Viewport auto-play engine and observer lifecycle.
     useEffect(() => {
         const observer = new IntersectionObserver(([entry]) => {
+            const video = videoRef.current;
+            if (!video) return;
             if (entry.isIntersecting) {
-                // Autoplay can be refused (policy, decode, network): swallow the
-                // rejection so it never surfaces as an unhandled promise.
-                videoRef.current?.play().catch(() => {});
+                // Trap the autoplay-policy rejection: fall back to muted.
+                video.play().catch((err) => {
+                    console.debug("Autoplay blocked", err);
+                    video.muted = true;
+                });
             } else {
-                videoRef.current?.pause();
+                // Free the hardware decoder when out of the viewport.
+                video.pause();
             }
-        }, { threshold: 0.75 });
+        }, { threshold: VISIBILITY_THRESHOLD });
 
-        if (containerRef.current)
-            observer.observe(containerRef.current);
-
+        if (containerRef.current) observer.observe(containerRef.current);
+        // Explicit teardown prevents observer leaks.
         return () => observer.disconnect();
     }, []);
 
     const togglePlayback = () => {
         const video = videoRef.current;
         if (!video) return;
-        if (video.paused) video.play().catch(() => {});
+        if (video.paused) video.play().catch(() => { video.muted = true; });
         else video.pause();
     };
 
@@ -58,12 +77,14 @@ function ReelCard({ clip, index, total }) {
         if (video) video.muted = !video.muted;
     };
 
+    const ticker = `${clip.playerTag ?? ""} · ${tickerText(telemetry)} · #JusticeForHimassTanVuu`;
+
     return (
         <article
             ref={containerRef}
             className="reel-card"
-            aria-labelledby={`${captionId}-title`}
-            aria-describedby={description ? `${captionId}-desc` : undefined}
+            aria-labelledby={titleId}
+            aria-describedby={description ? `${baseId}-desc` : undefined}
         >
             {src ? (
                 <video
@@ -74,24 +95,27 @@ function ReelCard({ clip, index, total }) {
                     muted
                     loop
                     playsInline
-                    aria-labelledby={`${captionId}-title`}
+                    aria-labelledby={titleId}
                 />
             ) : (
                 <p className="reel-card__unavailable">Media unavailable for this clip.</p>
             )}
 
-            {/* Native CSS keyframe ticker; purely decorative, so hidden from AT. */}
+            <TelemetryHud telemetry={telemetry} isDemo={clip.isDemo !== false} labelledBy={`${baseId}-hud`} />
+
+            {/* GPU marquee (translate3d keyframes). Decorative: the HUD above
+                already exposes the same numbers to assistive technology. */}
             <p className="reel-ticker" aria-hidden="true">
-                <span className="reel-ticker__track">
-                    <span>#JusticeForHimassTanVuu · {position} · {title} · </span>
-                    <span>#JusticeForHimassTanVuu · {position} · {title} · </span>
+                <span className="ticker-track">
+                    <span>{ticker} · </span>
+                    <span>{ticker} · </span>
                 </span>
             </p>
 
             <header className="reel-card__caption">
                 <p className="reel-card__position">{position}</p>
-                <h2 id={`${captionId}-title`} className="reel-card__title">{title}</h2>
-                {description && <p id={`${captionId}-desc`}>{description}</p>}
+                <h2 id={titleId} className="reel-card__title">{title}</h2>
+                {description && <p id={`${baseId}-desc`}>{description}</p>}
                 {source && <p className="reel-card__source">Source: {source}</p>}
             </header>
 
@@ -101,14 +125,14 @@ function ReelCard({ clip, index, total }) {
                         type="button"
                         className="reel-controls__button reel-controls__button--endorse"
                         onClick={endorse}
-                        aria-disabled={pending}
+                        aria-pressed={signed}
                         aria-busy={pending}
-                        aria-label={`Endorse ${title}`}
-                        aria-describedby={`${captionId}-count`}
+                        aria-label={signed ? `Appeal signed for ${title}` : `Sign appeal for ${title}`}
+                        aria-describedby={`${baseId}-count`}
                     >
-                        <span aria-hidden="true">{pending ? "…" : "✊"}</span>
+                        <span aria-hidden="true">{pending ? "…" : signed ? "✔" : "✊"}</span>
                     </button>
-                    <output id={`${captionId}-count`} className="reel-controls__count" aria-live="polite">
+                    <output id={`${baseId}-count`} className="reel-controls__count" aria-live="polite">
                         <span aria-hidden="true">{count}</span>
                         <span className="visually-hidden">{countLabel}</span>
                     </output>
@@ -119,9 +143,11 @@ function ReelCard({ clip, index, total }) {
                             type="button"
                             className="reel-controls__button"
                             onClick={togglePlayback}
-                            aria-label={paused ? `Play ${title}` : `Pause ${title}`}
+                            aria-pressed={isPlaying}
+                            aria-label="Toggle reel playback"
+                            aria-describedby={titleId}
                         >
-                            <span aria-hidden="true">{paused ? "▶" : "❚❚"}</span>
+                            <span aria-hidden="true">{isPlaying ? "❚❚" : "▶"}</span>
                         </button>
                     </li>
                 )}
@@ -131,17 +157,16 @@ function ReelCard({ clip, index, total }) {
                             type="button"
                             className="reel-controls__button"
                             onClick={toggleMute}
-                            aria-label={`Mute ${title}`}
                             aria-pressed={muted}
+                            aria-label="Mute reel"
+                            aria-describedby={titleId}
                         >
                             <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span>
                         </button>
                     </li>
                 )}
             </menu>
-            {error && (
-                <p className="reel-card__error" role="alert">{error}</p>
-            )}
+            {error && <p className="reel-card__error" role="alert">{error}</p>}
         </article>
     );
 }

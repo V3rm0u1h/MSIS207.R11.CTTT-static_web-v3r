@@ -1,13 +1,13 @@
 /* Vertical Reels viewport: one reel per dynamic viewport, mandatory snapping. */
 
 /* Immersive shell: the reels container owns scrolling; the page itself does not. */
-.app-shell--immersive {
+html[data-view="reels"] #root {
     display: block;
     height: 100dvh;
     overflow: hidden;
 }
 
-.app-shell--immersive .app-header {
+html[data-view="reels"] #root .app-header {
     position: fixed;
     inset: 0 0 auto;
     z-index: 2;
@@ -18,15 +18,15 @@
     pointer-events: none;
 }
 
-.app-shell--immersive .app-header > * {
+html[data-view="reels"] #root .app-header > * {
     pointer-events: auto;
 }
 
-.app-shell--immersive .app-header p {
+html[data-view="reels"] #root .app-header p {
     color: #e8eaed;
 }
 
-.app-shell--immersive .app-main {
+html[data-view="reels"] #root .app-main {
     max-width: none;
     padding: 0;
 }
@@ -168,18 +168,21 @@
     pointer-events: none;
 }
 
-.reel-ticker__track {
+/* GPU-accelerated ticker: translate3d keeps the animation on its own
+   compositor layer, so the 60 fps video is never forced to re-rasterise. */
+.ticker-track {
     display: inline-flex;
-    animation: reel-ticker 18s linear infinite;
+    animation: marquee 18s linear infinite;
+    will-change: transform;
 }
 
-.reel-ticker__track > span {
+.ticker-track > span {
     padding-inline-end: 0.5rem;
 }
 
-@keyframes reel-ticker {
-    from { transform: translateX(0); }
-    to   { transform: translateX(-50%); }
+@keyframes marquee {
+    from { transform: translate3d(0, 0, 0); }
+    to   { transform: translate3d(-50%, 0, 0); }
 }
 
 /* Caption clears the ticker and the control column. */
@@ -230,9 +233,11 @@
     outline-offset: 3px;
 }
 
+/* WCAG 2.2 motion safeguard: stop the ticker and force a static layout. */
 @media (prefers-reduced-motion: reduce) {
-    .reel-ticker__track {
+    .ticker-track {
         animation: none;
+        transform: none;
     }
 
     .reel-controls__button {
@@ -311,4 +316,65 @@
 .reels-retry:focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;
+}
+
+/* ---------- HW1: Recoil Telemetry HUD ---------- */
+
+.telemetry-hud {
+    position: absolute;
+    top: 6.5rem;
+    left: 0.75rem;
+    z-index: 1;
+    max-width: min(16rem, calc(100% - 6rem));
+    padding: 0.5rem 0.7rem;
+    border: 1px solid rgb(138 180 248 / 0.6);
+    border-radius: 0.5rem;
+    background: rgb(0 0 0 / 0.72);
+    color: #fff;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.telemetry-hud__title {
+    margin: 0 0 0.3rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #c6dafc;
+}
+
+.telemetry-hud__list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.15rem 0.6rem;
+    margin: 0;
+}
+
+.telemetry-hud__list dt {
+    color: #e8eaed;
+}
+
+.telemetry-hud__list dd {
+    margin: 0;
+    font-weight: 700;
+}
+
+.telemetry-hud__list dd small {
+    font-weight: 400;
+    color: #e8eaed;
+}
+
+.telemetry-hud__list dd[data-status="warn"] small {
+    color: #ffd27a;
+}
+
+.telemetry-hud__list dd[data-status="warn"] small::before {
+    content: "\26A0  ";
+}
+
+.reel-controls__button--endorse[aria-pressed="true"] {
+    border-color: #b9f6ca;
+    background: rgb(27 94 32 / 0.9);
 }

@@ -29,8 +29,7 @@ function Dashboard() {
     return (
         <PeopleLayout
             title="#JusticeForHimassTanVuu"
-            subtitle="Evidence Dashboard"
-            immersive={isReels}
+            subtitle="Telemetry Reels Platform"
             actions={
                 <>
                     <ViewTabs />

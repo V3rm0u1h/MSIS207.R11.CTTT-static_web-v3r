@@ -1,6 +1,6 @@
 /* Fluid, mobile-first layout. No fixed widths: containers size to the viewport
    and the evidence grid steps 1 -> 2 -> 3 columns. */
-.app-shell {
+#root {
     display: grid;
     grid-template-rows: auto 1fr;
     min-height: 100vh;      /* fallback */
