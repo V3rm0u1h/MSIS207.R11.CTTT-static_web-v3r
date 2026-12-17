@@ -105,3 +105,24 @@
 @media (prefers-reduced-motion: reduce) {
   .swipe-card { transition: none; }
 }
+
+/* ---- persistence banner + loading ---- */
+.sync-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+.sync-status h2 { margin: 0; font-size: 1rem; }
+.sync-status p { margin: 0; color: var(--deck-muted); }
+.sync-status [role="alert"] { color: var(--deck-danger); font-weight: 600; }
+.sync-status[data-sync="offline"] { border-color: var(--deck-danger); }
+.sync-status__actions { display: flex; gap: 0.5rem; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.sync-status button {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--deck-accent);
+  border-radius: 999px;
+  background: var(--deck-button);
+  color: var(--deck-text);
+  font: inherit;
+  cursor: pointer;
+}
+.sync-status button:hover { background: var(--deck-button-hover); }
+.sync-status button:focus-visible { outline: 3px solid var(--deck-focus); outline-offset: 2px; }
+.app-loading { color: var(--deck-muted); }

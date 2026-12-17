@@ -1,8 +1,10 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * Browser QA in the installed Microsoft Edge (no browser download), on a
- * 375px phone viewport. Port 5181 so it never collides with the other apps.
+ * Full-stack browser QA in the installed Microsoft Edge, 375px phone viewport.
+ * Two servers: the Express API on a throwaway in-memory MongoDB (port 4181)
+ * and Vite (5181), which proxies /api to it. Each test gets a fresh browser
+ * context, so a fresh localStorage, so its own server session.
  */
 export default defineConfig({
     testDir: "e2e",
@@ -12,9 +14,17 @@ export default defineConfig({
         channel: "msedge",
         viewport: { width: 375, height: 812 }
     },
-    webServer: {
-        command: "npx vite --port 5181 --strictPort",
-        url: "http://localhost:5181",
-        reuseExistingServer: true
-    }
+    webServer: [
+        {
+            command: "npm --prefix server run dev:memory",
+            url: "http://localhost:4181/api/health",
+            reuseExistingServer: true,
+            timeout: 120_000
+        },
+        {
+            command: "npx vite --port 5181 --strictPort",
+            url: "http://localhost:5181",
+            reuseExistingServer: true
+        }
+    ]
 });

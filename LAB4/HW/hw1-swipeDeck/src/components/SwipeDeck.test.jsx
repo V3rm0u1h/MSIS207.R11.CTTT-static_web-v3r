@@ -173,7 +173,7 @@ describe("SwipeDeck — callbacks", () => {
 });
 
 describe("Project Rules", () => {
-    const SOURCES = ["SwipeDeck.jsx", "SwipeCard.jsx", "ScoreBoard.jsx"]
+    const SOURCES = ["SwipeDeck.jsx", "SwipeCard.jsx", "ScoreBoard.jsx", "SyncStatus.jsx", "../App.jsx"]
         .map((file) => readFileSync(`src/components/${file}`, "utf8"))
         .join("\n");
 
