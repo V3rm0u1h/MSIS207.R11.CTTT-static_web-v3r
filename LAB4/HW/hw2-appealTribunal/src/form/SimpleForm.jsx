@@ -15,9 +15,11 @@ import { validateForm } from "./validators.js";
  * then on it updates live with every keystroke (real-time validation).
  *
  * onSubmit(snapshot) receives a frozen copy of valid values; it may return a
- * promise, during which the form reports `submitting`.
+ * promise, during which the form reports `submitting`. A rejection is caught
+ * and shown as a role="alert" message (values are kept so nothing typed is
+ * lost); `resetOnSubmit` clears the form after a successful submit.
  */
-export default function SimpleForm({ initialValues = {}, schema, onSubmit, children, ...formProps }) {
+export default function SimpleForm({ initialValues = {}, schema, onSubmit, resetOnSubmit = false, children, ...formProps }) {
     if (schema === null || typeof schema !== "object" || Array.isArray(schema)) {
         throw new TypeError("SimpleForm needs a schema object");
     }
@@ -28,6 +30,7 @@ export default function SimpleForm({ initialValues = {}, schema, onSubmit, child
     const [values, setValues] = useState(initialValues);
     const [touched, setTouched] = useState({});
     const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState(null);
 
     // Synchronous derived validation in render pass
     const errors = validateForm(values, schema);
@@ -57,8 +60,15 @@ export default function SimpleForm({ initialValues = {}, schema, onSubmit, child
             return;
         }
         setSubmitting(true);
+        setSubmitError(null);
         try {
             await onSubmit(Object.freeze({ ...values }));
+            if (resetOnSubmit) {
+                setValues(initialValues);
+                setTouched({});
+            }
+        } catch (error) {
+            setSubmitError(error instanceof Error ? error.message : String(error));
         } finally {
             setSubmitting(false);
         }
@@ -69,6 +79,11 @@ export default function SimpleForm({ initialValues = {}, schema, onSubmit, child
         <FormContext.Provider value={{ values, errors: visibleErrors, handleChange, handleBlur, submitting }}>
             <form noValidate onSubmit={handleSubmit} aria-busy={submitting} {...formProps}>
                 {children}
+                {submitError && (
+                    <p className="form-error" role="alert">
+                        Could not submit: {submitError}
+                    </p>
+                )}
             </form>
         </FormContext.Provider>
     );

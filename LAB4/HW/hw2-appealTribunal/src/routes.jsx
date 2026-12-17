@@ -1,4 +1,5 @@
-import { Navigate } from "react-router";
+import { Navigate, Outlet } from "react-router";
+import { ServerClockProvider } from "./hooks/ServerClock.jsx";
 import RouteErrorBoundary from "./components/RouteErrorBoundary.jsx";
 import { dossiers as defaultDossiers } from "./data/dossiers.js";
 import DossierLayout from "./layouts/DossierLayout.jsx";
@@ -18,6 +19,12 @@ export function createRoutes(dossiers = defaultDossiers) {
     return [
         {
             path: "/",
+            // Measures the server clock delta once for every SLA countdown.
+            element: (
+                <ServerClockProvider>
+                    <Outlet />
+                </ServerClockProvider>
+            ),
             errorElement: <RouteErrorBoundary />,
             children: [
                 { index: true, element: <Navigate to="/dossier" replace /> },

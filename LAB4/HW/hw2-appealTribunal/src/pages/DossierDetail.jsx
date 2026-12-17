@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router";
-import AppealSection from "../components/AppealSection.jsx";
+import CaseWorkspace from "../components/CaseWorkspace.jsx";
 import { assertDossier, findDossier, STATUS_LABELS } from "../data/dossiers.js";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
@@ -13,7 +13,7 @@ const formatDate = (iso) => `${dateFormat.format(new Date(iso))} UTC`;
  * - semantic <dl>/<dt>/<dd> rendering.
  * The requested id is never echoed back into the page (no URL-controlled text).
  */
-export default function DossierDetail({ dossiers, clockOffsetMs = 0 }) {
+export default function DossierDetail({ dossiers }) {
     // Parameter extraction with useParams
     const { playerID } = useParams();
     // Record retrieval
@@ -63,8 +63,8 @@ export default function DossierDetail({ dossiers, clockOffsetMs = 0 }) {
                     <time dateTime={player.slaDeadline}>{formatDate(player.slaDeadline)}</time>
                 </dd>
             </dl>
-            {/* key: a different player gets a fresh form, timer and inspector. */}
-            <AppealSection key={player.playerID} player={player} clockOffsetMs={clockOffsetMs} />
+            {/* key: a different player gets a fresh form, timer, forum and inspector. */}
+            <CaseWorkspace key={player.playerID} player={player} />
         </article>
     );
 }
