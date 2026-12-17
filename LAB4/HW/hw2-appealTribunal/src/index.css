@@ -1,0 +1,58 @@
+/* Tribunal styles — mobile first (375px); sidebar beside content from 48rem.
+   Colours only through the --tb-* tokens in index.html (theme.test.js). */
+#root { max-width: 72rem; margin: 0 auto; padding: 1rem; }
+
+.dossier-frame { display: grid; gap: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.dossier-header h1 { margin: 0; font-size: clamp(1.3rem, 5vw, 1.9rem); }
+.dossier-header p { margin: 0.25rem 0 0; color: var(--tb-muted); }
+
+.sidebar ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.sidebar a {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--tb-border);
+  border-radius: 0.5rem;
+  color: var(--tb-text);
+  text-decoration: none;
+}
+.sidebar a.active-link { border-color: var(--tb-accent); color: var(--tb-accent); font-weight: 700; }
+.sidebar a.active-link::before { content: "▸ "; }
+
+.content-area, .panel {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--tb-border);
+  border-radius: 0.75rem;
+  background: var(--tb-surface);
+}
+.content-area { display: grid; gap: 1rem; align-content: start; }
+.content-area h2 { margin: 0 0 0.75rem; }
+.content-area h3 { margin: 0 0 0.75rem; font-size: 1.1rem; }
+
+a { color: var(--tb-accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--tb-focus);
+  outline-offset: 2px;
+}
+
+.player-details, .json-inspector {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+.player-details dt, .json-inspector dt { color: var(--tb-muted); }
+.player-details dd, .json-inspector dd { margin: 0; }
+
+.case-list { margin: 0; padding-left: 1.25rem; }
+.case-list li + li { margin-top: 0.4rem; }
+
+.not-found [role="alert"], .route-error [role="alert"] { color: var(--tb-danger); font-weight: 600; }
+
+@media (min-width: 48rem) {
+  .dossier-frame { grid-template-columns: 14rem 1fr; align-items: start; }
+  .dossier-header { grid-column: 1 / -1; }
+  .sidebar ul { flex-direction: column; }
+  .sidebar a { display: block; }
+}
