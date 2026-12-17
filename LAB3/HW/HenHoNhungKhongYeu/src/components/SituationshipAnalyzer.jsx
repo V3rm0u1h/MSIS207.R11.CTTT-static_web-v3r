@@ -1,0 +1,178 @@
+import { useId, useState } from 'react';
+
+/* ------------------------------------------------------------------ *
+ * Finite State Machine contract
+ * ------------------------------------------------------------------ */
+
+/** The four canonical relationship phases. One of them is always current. */
+export const PHASES = Object.freeze([
+  'FRIENDS',
+  'DATING_NO_LOVE',
+  'OFFICIAL_LOVE',
+  'GHOSTED_EXIT',
+]);
+
+/**
+ * Explicit transition table: phase -> action -> next phase.
+ * Anything not listed here is an unsupported transition.
+ */
+export const TRANSITIONS = Object.freeze({
+  FRIENDS: Object.freeze({ START_DATING: 'DATING_NO_LOVE' }),
+  DATING_NO_LOVE: Object.freeze({
+    CONFIRM_COMMITMENT: 'OFFICIAL_LOVE',
+    END_INTERACTION: 'GHOSTED_EXIT',
+  }),
+  OFFICIAL_LOVE: Object.freeze({ RETURN_TO_FRIENDS: 'FRIENDS' }),
+  GHOSTED_EXIT: Object.freeze({ RESET: 'FRIENDS' }),
+});
+
+/** Button text for every user action. */
+export const ACTION_LABELS = Object.freeze({
+  START_DATING: 'Start dating',
+  CONFIRM_COMMITMENT: 'Confirm mutual commitment',
+  END_INTERACTION: 'End interaction',
+  RETURN_TO_FRIENDS: 'Return to friends',
+  RESET: 'Reset analyzer',
+});
+
+const ACTIONS = Object.freeze(Object.keys(ACTION_LABELS));
+export const ACTORS = Object.freeze(['EM', 'SYSTEM']);
+export const SIGNAL_TYPES = Object.freeze([...ACTIONS]);
+
+/* ------------------------------------------------------------------ *
+ * Type guards (Project Rule 2)
+ * ------------------------------------------------------------------ */
+
+export function assertPhase(phase) {
+  if (typeof phase !== 'string' || !PHASES.includes(phase)) {
+    throw new TypeError(`Unknown relationship phase: ${String(phase)}`);
+  }
+  return phase;
+}
+
+function assertAction(action) {
+  if (typeof action !== 'string' || !ACTIONS.includes(action)) {
+    throw new TypeError(`Unknown FSM action: ${String(action)}`);
+  }
+  return action;
+}
+
+function assertNonNegativeNumber(value, name) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new TypeError(`${name} must be a finite, non-negative number`);
+  }
+  return value;
+}
+
+/* ------------------------------------------------------------------ *
+ * Pure FSM + signal helpers
+ * ------------------------------------------------------------------ */
+
+/**
+ * Returns the next phase for `action`, or `null` when the action is not
+ * allowed from `phase`. It never guesses, so an unsupported transition
+ * cannot silently change the state.
+ */
+export function transition(phase, action) {
+  assertPhase(phase);
+  assertAction(action);
+  return TRANSITIONS[phase][action] ?? null;
+}
+
+/** Actions allowed from `phase`, in table order. */
+export function availableActions(phase) {
+  return Object.keys(TRANSITIONS[assertPhase(phase)]);
+}
+
+/** Builds one frozen, uniquely identified signal record. */
+export function createSignal({ type, actor, steps, multiplier }) {
+  if (typeof type !== 'string' || !SIGNAL_TYPES.includes(type)) {
+    throw new TypeError(`Unknown signal type: ${String(type)}`);
+  }
+  if (typeof actor !== 'string' || !ACTORS.includes(actor)) {
+    throw new TypeError(`Unknown signal actor: ${String(actor)}`);
+  }
+  return Object.freeze({
+    id: crypto.randomUUID(),
+    type,
+    actor,
+    steps: assertNonNegativeNumber(steps, 'steps'),
+    multiplier: assertNonNegativeNumber(multiplier, 'multiplier'),
+  });
+}
+
+/** Weight of one of "Em"'s tries. */
+export const MY_WEIGHT = 0.1;
+
+/* ------------------------------------------------------------------ *
+ * Component
+ * ------------------------------------------------------------------ */
+
+export function SituationshipAnalyzer({ initialPhase = 'DATING_NO_LOVE' } = {}) {
+  assertPhase(initialPhase);
+
+  // The single authoritative FSM state; every relationship condition is
+  // derived from it, so contradictory Boolean combinations cannot exist.
+  const [phase, setPhase] = useState(initialPhase);
+  // Immutable, append-only action log.
+  const [signals, setSignals] = useState([]);
+
+  const titleId = useId();
+  const phaseId = useId();
+  const logTitleId = useId();
+
+  function dispatch(action) {
+    const next = transition(phase, action);
+    if (next === null) return; // unsupported: state stays as it is
+
+    const signal = createSignal({
+      type: action,
+      actor: 'EM',
+      steps: 1,
+      multiplier: MY_WEIGHT,
+    });
+    setPhase(next);
+    setSignals((prev) => [...prev, signal]);
+  }
+
+  return (
+    <article aria-labelledby={titleId}>
+      <header>
+        <h2 id={titleId}>Situationship Analyzer</h2>
+      </header>
+
+      <section aria-label="Relationship phase">
+        <p>
+          <label htmlFor={phaseId}>Current status</label>{' '}
+          <output id={phaseId}>{phase}</output>
+        </p>
+        <menu aria-label="Phase transitions">
+          {availableActions(phase).map((action) => (
+            <li key={action}>
+              <button type="button" onClick={() => dispatch(action)}>
+                {ACTION_LABELS[action]}
+              </button>
+            </li>
+          ))}
+        </menu>
+      </section>
+
+      <section aria-labelledby={logTitleId}>
+        <h3 id={logTitleId}>Signal log</h3>
+        {signals.length === 0 ? (
+          <p>No signals yet.</p>
+        ) : (
+          <ol>
+            {signals.map((signal) => (
+              <li key={signal.id} data-signal-id={signal.id}>
+                {signal.type} · {signal.actor} · {signal.steps} × {signal.multiplier}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </article>
+  );
+}
+
+export default SituationshipAnalyzer;
