@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hẹn Hò Nhưng Không Yêu – Card-Swipe Deck</title>
+  <meta name="description" content="Full-stack card-swipe deck with a LIFO undo stack and an asymmetric score.">
+  <meta name="theme-color" content="#14121a">
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --deck-background: #14121a;
+      --deck-surface: #1f1b2b;
+      --deck-card: #2a2440;
+      --deck-border: #6b6485;
+      --deck-text: #f8fafc;
+      --deck-muted: #cbd5e1;
+      --deck-accent: #c4b5fd;
+      --deck-button: #3b2f63;
+      --deck-button-hover: #4c3d80;
+      --deck-focus: #fde047;
+      --deck-danger: #fca5a5;
+      --deck-ok: #86efac;
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      color: var(--deck-text);
+      background: var(--deck-background);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    body > header, #root { max-width: 64rem; margin: 0 auto; padding: 0 1rem; }
+    body > header { padding-top: 1.25rem; }
+    body > header h1 { margin: 0 0 1rem; font-size: 0.95rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--deck-accent); }
+    #root { padding-bottom: 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Hẹn Hò Nhưng Không Yêu</h1>
+  </header>
+  <main id="root"></main>
+  <noscript>JavaScript must be enabled to use the swipe deck.</noscript>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>
