@@ -21,7 +21,7 @@ function assertClip(clip) {
 
 // One full-viewport handcam reel (slide 24 contract). It plays only while at
 // least 75% visible, so at most one reel decodes at a time.
-function ReelCard({ clip, index, total }) {
+function ReelCard({ clip, index, total, onConfirmed }) {
     const telemetry = assertClip(clip);
     const baseId = useId();
     const titleId = `${baseId}-title`;
@@ -40,7 +40,7 @@ function ReelCard({ clip, index, total }) {
     const isPlaying = !paused;
 
     // Count and signed state only ever come from the server.
-    const { count, signed, pending, error, endorse } = useEndorsement(clip.clip_id, clip.endorsements, clip.signed);
+    const { count, signed, pending, error, endorse } = useEndorsement(clip.clip_id, clip.endorsements, clip.signed, onConfirmed);
     const countLabel = `${count} ${count === 1 ? "signature" : "signatures"}`;
 
     // Viewport auto-play engine and observer lifecycle.

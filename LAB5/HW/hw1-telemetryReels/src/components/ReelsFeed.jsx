@@ -1,33 +1,40 @@
+import { useCallback, useMemo } from "react";
 import ReelCard from "./ReelCard";
-import { isValidClip } from "./EvidenceGrid";
-import { useReels } from "../hooks/useReels";
+import { useAppDispatch, useAppState } from "../context/AppProvider";
+import { ActionTypes, selectFiltered } from "../context/appReducer";
 
-// Vertical, snap-scrolling viewport. Focusable so Arrow/Page/Space keys scroll it.
-export default function ReelsFeed() {
-    const { status, reels, error, reload } = useReels();
-    const valid = reels.filter(isValidClip);
+// Vertical, snap-scrolling viewport over the same derived, filtered list the
+// archive shows. Focusable so Arrow/Page/Space keys scroll it.
+export default function ReelsFeed({ onRetry }) {
+    const { evidenceStatus, evidenceError, evidenceList, filterTag, filterStage } = useAppState();
+    const dispatch = useAppDispatch();
+    // A confirmed signature updates the shared list, so the archive and a
+    // re-mounted reel show the server's count, not a stale one.
+    const onConfirmed = useCallback((reel) => dispatch({ type: ActionTypes.EVIDENCE_MERGED, payload: [reel] }), [dispatch]);
+    const reels = useMemo(
+        () => selectFiltered(evidenceList, filterTag, filterStage),
+        [evidenceList, filterTag, filterStage]
+    );
 
-    if (status === "loading") {
+    if (evidenceStatus === "loading") {
         return <p className="reels-empty" role="status">Loading reels…</p>;
     }
-
-    if (status === "error") {
+    if (evidenceStatus === "error") {
         return (
             <section className="reels-empty" aria-label="Reels unavailable">
-                <p role="alert">Couldn’t load reels: {error}</p>
-                <button type="button" className="reels-retry" onClick={reload}>Retry</button>
+                <p role="alert">Couldn’t load reels: {evidenceError}</p>
+                <button type="button" className="reels-retry" onClick={onRetry}>Retry</button>
             </section>
         );
     }
-
-    if (valid.length === 0) {
-        return <p className="reels-empty">No reels available yet.</p>;
+    if (reels.length === 0) {
+        return <p className="reels-empty" role="status">No reels match the current filters.</p>;
     }
 
     return (
         <section className="reels-container" aria-label="Reels" tabIndex={0}>
-            {valid.map((clip, index) => (
-                <ReelCard key={clip.clip_id} clip={clip} index={index} total={valid.length} />
+            {reels.map((clip, index) => (
+                <ReelCard key={clip._id} clip={clip} index={index} total={reels.length} onConfirmed={onConfirmed} />
             ))}
         </section>
     );

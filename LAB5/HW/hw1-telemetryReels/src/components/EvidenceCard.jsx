@@ -1,35 +1,32 @@
 import { Fragment, useId } from "react";
 import { toSafeUrl } from "../utils/safeUrl";
+import { describeTelemetry } from "../lib/telemetry";
+import { STAGES } from "../context/appReducer";
 
-// Renders one archived clip. Optional fields are shown only when present;
-// nothing is invented to fill gaps. All values go through React text
-// rendering (no innerHTML), and links are restricted to http(s).
+const STAGE_LABEL = Object.fromEntries(STAGES.map((s) => [s.id, `Asia Stars 2026 · ${s.label}`]));
+const asText = (value) => (typeof value === "string" ? value.trim() : "");
 
-const asText = (value) =>
-    typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "";
-
-
-export default function EvidenceCard({ clip }) {
+// One archived clip. Every value is rendered as text (no innerHTML) and the
+// media link is restricted to http(s).
+export default function EvidenceCard({ data }) {
     const titleId = useId();
-    const id = asText(clip?.clip_id);
-    const title = asText(clip?.title) || "Untitled clip";
-    const description = asText(clip?.description);
-    const source = asText(clip?.source);
-    const recordedAt = asText(clip?.recorded_at);
-    const mediaUrl = toSafeUrl(clip?.media_url);
+    const title = asText(data?.title) || "Untitled clip";
+    const mediaUrl = toSafeUrl(data?.videoUrl);
+    const telemetry = describeTelemetry(data);
 
     const metadata = [
-        ["Evidence ID", id],
-        ["Source", source],
-        ["Recorded", recordedAt]
+        ["Player", asText(data.playerTag)],
+        ["Stage", STAGE_LABEL[data.stage] ?? ""],
+        ...telemetry.map((m) => [m.label, `${m.value} (${m.statusText})`]),
+        ["Signatures", String(data.endorsements)]
     ].filter(([, value]) => value !== "");
 
     return (
         <article className="evidence-card" aria-labelledby={titleId}>
             <header>
                 <h3 id={titleId} className="evidence-card__title">{title}</h3>
+                {data.isDemo !== false && <p className="evidence-card__badge">Stand-in media · sample telemetry</p>}
             </header>
-            {description && <p className="evidence-card__description">{description}</p>}
             <dl className="evidence-card__meta">
                 {metadata.map(([label, value]) => (
                     <Fragment key={label}>
@@ -40,12 +37,7 @@ export default function EvidenceCard({ clip }) {
             </dl>
             {mediaUrl && (
                 <footer>
-                    <a
-                        className="evidence-card__link"
-                        href={mediaUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
+                    <a className="evidence-card__link" href={mediaUrl} target="_blank" rel="noopener noreferrer">
                         Open media<span className="visually-hidden"> for {title} (opens in a new tab)</span>
                     </a>
                 </footer>

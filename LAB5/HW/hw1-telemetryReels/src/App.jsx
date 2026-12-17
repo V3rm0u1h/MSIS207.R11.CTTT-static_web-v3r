@@ -1,30 +1,36 @@
-import { useState } from "react";
 import { AppProvider, useAppState } from "./context/AppProvider";
 import PeopleLayout from "./components/PeopleLayout";
 import ThemeToggle from "./components/ThemeToggle";
 import ViewTabs from "./components/ViewTabs";
 import ReelsFeed from "./components/ReelsFeed";
-import EvidenceGrid, { DEFAULT_PAGE_SIZE, getTotalPages, isValidClip } from "./components/EvidenceGrid";
-import Pagination from "./components/Pagination";
-import { EVIDENCE_CLIPS } from "./data/clips";
+import EvidenceGrid from "./components/EvidenceGrid";
+import FilterBar from "./components/FilterBar";
+import CaseTimeline from "./components/CaseTimeline";
+import { useEvidenceLoader, useFilterActions } from "./hooks/useEvidence";
 
-function EvidenceArchive() {
-    // Local UI state, numeric from the start. Everything else is derived in render.
-    const [page, setPage] = useState(1);
-    const totalPages = getTotalPages(EVIDENCE_CLIPS.filter(isValidClip).length, DEFAULT_PAGE_SIZE);
+function EvidenceArchive({ onRetry }) {
+    const { evidenceStatus, evidenceError, filterTag, filterStage } = useAppState();
+    const changeFilter = useFilterActions();
 
     return (
         <section className="archive" aria-labelledby="archive-heading">
             <h2 id="archive-heading">Evidence archive</h2>
-            <EvidenceGrid clips={EVIDENCE_CLIPS} page={page} pageSize={DEFAULT_PAGE_SIZE} />
-            <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+            <FilterBar filterTag={filterTag} filterStage={filterStage} onChange={changeFilter} />
+            {evidenceStatus === "loading" && <p role="status">Loading evidence…</p>}
+            {evidenceStatus === "error" && (
+                <p role="alert">
+                    Couldn’t load evidence: {evidenceError}{" "}
+                    <button type="button" className="reels-retry" onClick={onRetry}>Retry</button>
+                </p>
+            )}
+            {evidenceStatus === "ready" && <EvidenceGrid />}
         </section>
     );
 }
 
 function Dashboard() {
     const { activeTab } = useAppState();
-    const isReels = activeTab === "reels";
+    const reload = useEvidenceLoader();
 
     return (
         <PeopleLayout
@@ -37,7 +43,9 @@ function Dashboard() {
                 </>
             }
         >
-            {isReels ? <ReelsFeed /> : <EvidenceArchive />}
+            {activeTab === "reels" && <ReelsFeed onRetry={reload} />}
+            {activeTab === "archive" && <EvidenceArchive onRetry={reload} />}
+            {activeTab === "case" && <CaseTimeline />}
         </PeopleLayout>
     );
 }

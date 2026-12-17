@@ -322,7 +322,7 @@ html[data-view="reels"] #root .app-main {
 
 .telemetry-hud {
     position: absolute;
-    top: 6.5rem;
+    top: max(13rem, 35%);   /* clears the overlaid header on phones */
     left: 0.75rem;
     z-index: 1;
     max-width: min(16rem, calc(100% - 6rem));

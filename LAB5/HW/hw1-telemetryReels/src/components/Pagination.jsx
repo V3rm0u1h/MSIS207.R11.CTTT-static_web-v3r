@@ -36,9 +36,9 @@ function Pagination({ page, totalPages, onPageChange }) {
                 className="pagination__step"
                 onClick={() => goTo(current - 1)}
                 disabled={current <= 1}
-                aria-label="Previous page"
             >
-                ‹ Prev
+                {/* Visible text is the accessible name (WCAG 2.5.3 label in name). */}
+                <span aria-hidden="true">‹ </span>Previous
             </button>
             <ol className="pagination__pages">
                 {pages.map((n) => (
@@ -60,9 +60,8 @@ function Pagination({ page, totalPages, onPageChange }) {
                 className="pagination__step"
                 onClick={() => goTo(current + 1)}
                 disabled={current >= totalPages}
-                aria-label="Next page"
             >
-                Next ›
+                Next<span aria-hidden="true"> ›</span>
             </button>
         </nav>
     );

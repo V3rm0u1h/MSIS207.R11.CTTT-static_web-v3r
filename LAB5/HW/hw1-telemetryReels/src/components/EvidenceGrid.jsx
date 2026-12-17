@@ -1,52 +1,45 @@
+import { useMemo } from "react";
 import EvidenceCard from "./EvidenceCard";
+import Pagination from "./Pagination";
+import { useAppDispatch, useAppState } from "../context/AppProvider";
+import { selectFiltered, setPage } from "../context/appReducer";
 
-export const DEFAULT_PAGE_SIZE = 6;
+// Slide 23 contract: filter + slice are derived in memory with useMemo.
+// No secondary useEffect copies the page into local state; items are keyed
+// by their stable _id, never by array index.
+export default function EvidenceGrid() {
+    const { evidenceList, filterTag, filterStage, currentPage, pageSize } = useAppState();
+    const dispatch = useAppDispatch();
 
-// Typeguards: only well-formed clips with a stable identifier are rendered.
-const isValidId = (id) =>
-    (typeof id === "string" && id.trim() !== "") || (typeof id === "number" && Number.isFinite(id));
+    const filtered = useMemo(
+        () => selectFiltered(evidenceList, filterTag, filterStage),
+        [evidenceList, filterTag, filterStage]
+    );
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const page = Math.min(currentPage, totalPages);
+    const paginated = useMemo(
+        () => filtered.slice((page - 1) * pageSize, page * pageSize),
+        [filtered, page, pageSize]
+    );
 
-export const isValidClip = (clip) =>
-    clip !== null && typeof clip === "object" && isValidId(clip.clip_id);
-
-const toPositiveInt = (value, fallback) =>
-    Number.isInteger(value) && value > 0 ? value : fallback;
-
-// Pure helper shared with the page controls so both sides use one formula.
-export function getTotalPages(itemCount, pageSize = DEFAULT_PAGE_SIZE) {
-    const size = toPositiveInt(pageSize, DEFAULT_PAGE_SIZE);
-    const count = Number.isInteger(itemCount) && itemCount > 0 ? itemCount : 0;
-    return Math.ceil(count / size);
-}
-
-export default function EvidenceGrid({ clips, page, pageSize = DEFAULT_PAGE_SIZE }) {
-    const validClips = Array.isArray(clips) ? clips.filter(isValidClip) : [];
-    const size = toPositiveInt(pageSize, DEFAULT_PAGE_SIZE);
-
-    // Derived synchronously during render: no state copies, no useEffect.
-    const totalPages = getTotalPages(validClips.length, size);
-    const currentPage = Math.min(toPositiveInt(page, 1), Math.max(totalPages, 1));
-    const startIndex = (currentPage - 1) * size;
-    const visibleItems = validClips.slice(startIndex, startIndex + size);
-
-    // Rendered inside the shell's archive <section>, so no extra wrapper element.
-    if (visibleItems.length === 0) {
-        return <p className="evidence-grid__empty">No evidence clips have been archived yet.</p>;
+    if (filtered.length === 0) {
+        return <p className="evidence-grid__empty" role="status">No evidence clips match these filters.</p>;
     }
 
     return (
         <>
-            <p className="evidence-grid__summary" aria-live="polite">
-                Showing {startIndex + 1}–{startIndex + visibleItems.length} of {validClips.length} clips
-                (page {currentPage} of {totalPages})
+            <p className="evidence-grid__summary" role="status">
+                Showing {(page - 1) * pageSize + 1}–{(page - 1) * pageSize + paginated.length} of {filtered.length} clips
+                {filtered.length !== evidenceList.length && ` (${evidenceList.length} in total)`}
             </p>
             <ul className="evidence-grid__list">
-                {visibleItems.map((clip) => (
-                    <li key={clip.clip_id} className="evidence-grid__item">
-                        <EvidenceCard clip={clip} />
+                {paginated.map((item) => (
+                    <li key={item._id} className="evidence-grid__item">
+                        <EvidenceCard data={item} />
                     </li>
                 ))}
             </ul>
+            <Pagination page={page} totalPages={totalPages} onPageChange={(p) => dispatch(setPage(p))} />
         </>
     );
 }
