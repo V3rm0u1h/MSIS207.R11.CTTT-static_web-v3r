@@ -1,0 +1,53 @@
+# LAB6 Exercise 3.1: automated verification gates for AI-assisted changes.
+# Scoped to LAB6/EXERCISE/ex3 only; other labs are untouched by this workflow.
+name: lab6-ex3-verify
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'LAB6/EXERCISE/ex3/**'
+      - '.github/workflows/lab6-ex3-verify.yml'
+  pull_request:
+    paths:
+      - 'LAB6/EXERCISE/ex3/**'
+      - '.github/workflows/lab6-ex3-verify.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab6-ex3-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: LAB6/EXERCISE/ex3
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # regression gate needs the merge base
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: LAB6/EXERCISE/ex3/package-lock.json
+      - run: npm ci
+      - name: AGENTS.md contract
+        run: npm run check:agents
+      - name: 1. Static type checking (tsc --noEmit)
+        run: npm run typecheck
+      - name: 2. Linting (ESLint, zero warnings)
+        run: npm run lint
+      - name: 3. Vitest unit + bug-reproduction suite
+        run: npm run test
+      - name: Bug-reproduction gate (PRs)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: npm run check:regression
