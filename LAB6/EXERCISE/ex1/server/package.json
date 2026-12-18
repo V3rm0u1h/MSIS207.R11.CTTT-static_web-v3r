@@ -1,0 +1,31 @@
+{
+  "name": "lab6-ex1-signed-media-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev:stack": "node src/scripts/devStack.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1193.0",
+    "@aws-sdk/s3-request-presigner": "^3.1193.0",
+    "express": "^5.1.0",
+    "firebase-admin": "^14.7.0",
+    "helmet": "^8.1.0",
+    "mongoose": "^8.24.0",
+    "multer": "^2.5.0",
+    "pusher": "^5.3.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^11.4.0",
+    "supertest": "^7.1.0",
+    "vitest": "^5.0.5",
+    "ws": "^8.23.1"
+  }
+}
