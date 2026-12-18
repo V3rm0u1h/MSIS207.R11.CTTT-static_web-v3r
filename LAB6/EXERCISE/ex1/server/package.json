@@ -15,6 +15,7 @@
     "@aws-sdk/client-s3": "^3.1193.0",
     "@aws-sdk/s3-request-presigner": "^3.1193.0",
     "express": "^5.1.0",
+    "file-type": "^22.4.0",
     "firebase-admin": "^14.7.0",
     "helmet": "^8.1.0",
     "mongoose": "^8.24.0",

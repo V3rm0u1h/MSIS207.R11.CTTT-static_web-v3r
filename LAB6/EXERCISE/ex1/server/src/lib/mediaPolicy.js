@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 export const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
+/** Slide 1.2: presigned URLs live at most 300 s. */
 export const SIGNED_URL_TTL_SECONDS = 300;
 export const MEDIA_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 

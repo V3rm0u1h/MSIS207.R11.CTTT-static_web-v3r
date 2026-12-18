@@ -84,3 +84,24 @@ test("the API rejects unauthenticated sign and post requests with 401", async ({
     expect((await request.post("/api/v2/media/sign", { data: { contentType: "image/png", size: 10 } })).status()).toBe(401);
     expect((await request.post("/api/v2/posts", { data: { caption: "no token" } })).status()).toBe(401);
 });
+
+test("a script disguised as a PNG is uploaded to storage but rejected by magic bytes, and no post is created", async ({ page, request }) => {
+    const account = await createAccount(request, "Disguise Tester");
+    await page.goto("/");
+    await signIn(page, account);
+    const before = (await (await request.get(`${STORE}/_stats`)).json()) as { objects: number };
+
+    const caption = `Disguised upload ${Date.now()}`;
+    await page.getByLabel("Caption").fill(caption);
+    await page.getByLabel(/^Image/).setInputFiles({
+        name: "evidence.png",
+        mimeType: "image/png",
+        buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>')
+    });
+    await page.getByRole("button", { name: "Post evidence" }).click();
+
+    await expect(page.getByRole("alert").filter({ hasText: "The uploaded file is not a valid JPEG, PNG or WebP image" })).toBeVisible();
+    await expect(page.getByRole("article").filter({ hasText: caption })).toHaveCount(0);
+    const after = (await (await request.get(`${STORE}/_stats`)).json()) as { objects: number };
+    expect(after.objects).toBe(before.objects); // the rejected object was deleted again
+});

@@ -4,6 +4,7 @@ import { Post, toPostDTO } from "../models/Post.js";
 import { CreatePostSchema, HttpError, ListQuerySchema, parseOrThrow } from "../lib/validation.js";
 import { MAX_MEDIA_BYTES, MEDIA_TYPES, isOwnMediaKey } from "../lib/mediaPolicy.js";
 import { FEED_CHANNEL } from "../config/pusher.js";
+import { SNIFF_BYTES, sniffImageType } from "../lib/magicBytes.js";
 
 /**
  * @param {{ authenticate: import("express").RequestHandler, broadcaster: { trigger(c: string, e: string, d: unknown): Promise<unknown> } | null, storage: ReturnType<typeof import("../config/storage.js").createStorage>, log?: (m: string) => void }} deps
@@ -21,8 +22,8 @@ export function postsRouter({ authenticate, broadcaster, storage, log = () => {}
     }
 
     router.get("/", async (req, res) => {
-        const { limit } = parseOrThrow(ListQuerySchema, req.query);
-        const docs = await Post.find().sort({ createdAt: -1, _id: -1 }).limit(limit).lean();
+        const { limit, author } = parseOrThrow(ListQuerySchema, req.query);
+        const docs = await Post.find(author ? { authorUid: author } : {}).sort({ createdAt: -1, _id: -1 }).limit(limit).lean();
         res.json({ posts: docs.map(toPostDTO) });
     });
 
@@ -35,8 +36,12 @@ export function postsRouter({ authenticate, broadcaster, storage, log = () => {}
             if (!isOwnMediaKey(req.user.uid, body.mediaKey)) throw new HttpError(400, "Validation failed", { mediaKey: "Unknown upload" });
             const head = await storage.head(body.mediaKey);
             if (!head) throw new HttpError(400, "Validation failed", { mediaKey: "Upload not found; upload the file before posting" });
-            if (!MEDIA_TYPES[head.contentType] || head.size > MAX_MEDIA_BYTES) {
-                throw new HttpError(400, "Validation failed", { mediaKey: "Stored object is not an accepted image" });
+            // The bytes went straight to storage, so Express never saw them:
+            // sniff the stored object's magic bytes before accepting it.
+            const sniffed = await sniffImageType(await storage.readHead(body.mediaKey, SNIFF_BYTES));
+            if (!MEDIA_TYPES[head.contentType] || head.size > MAX_MEDIA_BYTES || sniffed !== head.contentType) {
+                await storage.remove(body.mediaKey).catch((err) => log(`cleanup of ${body.mediaKey} failed: ${err.message}`));
+                throw new HttpError(400, "Validation failed", { mediaKey: "The uploaded file is not a valid JPEG, PNG or WebP image" });
             }
             mediaUrl = storage.publicUrl(body.mediaKey);
         }

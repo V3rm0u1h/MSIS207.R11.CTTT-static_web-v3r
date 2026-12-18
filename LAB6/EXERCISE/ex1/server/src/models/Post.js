@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const postSchema = new mongoose.Schema(
     {
-        authorUid: { type: String, required: true, index: true },
+        authorUid: { type: String, required: true },
         authorName: { type: String, required: true, trim: true, maxlength: 80 },
         caption: { type: String, required: true, trim: true, minlength: 1, maxlength: 500 },
         sourceUrl: { type: String, trim: true, maxlength: 500 },
@@ -18,8 +18,11 @@ const postSchema = new mongoose.Schema(
     { timestamps: true, versionKey: false }
 );
 
-// The feed query is `find().sort({ createdAt: -1, _id: -1 })`.
+// Compound indexes matching the two feed queries exactly (slide 1.2):
+//   global feed:  find().sort({ createdAt: -1, _id: -1 })
+//   author feed:  find({ authorUid }).sort({ createdAt: -1, _id: -1 })
 postSchema.index({ createdAt: -1, _id: -1 });
+postSchema.index({ authorUid: 1, createdAt: -1, _id: -1 });
 
 export const Post = mongoose.models.Post ?? mongoose.model("Post", postSchema);
 

@@ -1,5 +1,6 @@
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { SIGNED_URL_TTL_SECONDS } from "../lib/mediaPolicy.js";
 
 const REQUIRED = ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "MEDIA_PUBLIC_BASE_URL"];
 
@@ -28,11 +29,18 @@ export function createStorage(env = process.env) {
         bucket,
         publicUrl: (key) => `${publicBase}/${key.split("/").map(encodeURIComponent).join("/")}`,
         /** Presigned PUT bound to the exact Content-Type and Content-Length. */
-        signPut: ({ key, contentType, size, expiresIn }) =>
-            getSignedUrl(s3, new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: size }), {
+        signPut: ({ key, contentType, size, expiresIn }) => {
+            if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > SIGNED_URL_TTL_SECONDS) {
+                throw new RangeError(`expiresIn must be 1..${SIGNED_URL_TTL_SECONDS} seconds`);
+            }
+            return getSignedUrl(s3, new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: size }), {
                 expiresIn,
                 signableHeaders: new Set(["content-type", "content-length"])
-            }),
+            });
+        },
+        /** Server-side upload (multipart fallback route). */
+        put: (key, body, contentType) =>
+            s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType, ContentLength: body.length })),
         head: async (key) => {
             try {
                 const out = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
