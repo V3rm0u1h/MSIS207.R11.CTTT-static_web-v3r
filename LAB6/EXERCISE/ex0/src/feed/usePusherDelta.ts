@@ -3,7 +3,7 @@ import { createPusherClient } from "../lib/pusher";
 import { parsePost, type Post } from "./types";
 
 export const FEED_CHANNEL = "evidence-feed";
-export const DELTA_EVENTS = ["post-created"] as const;
+export const DELTA_EVENTS = ["post-created", "post-updated"] as const;
 
 /**
  * Subscribes to the feed channel and hands each validated post delta to

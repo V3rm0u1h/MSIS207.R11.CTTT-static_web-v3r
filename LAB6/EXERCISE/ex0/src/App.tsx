@@ -5,6 +5,7 @@ import { signOutUser } from "./lib/firebase";
 import { EvidenceUploadForm } from "./feed/EvidenceUploadForm";
 import { PostStream } from "./feed/PostStream";
 import { useEvidenceFeed } from "./feed/useEvidenceFeed";
+import { StoriesStrip } from "./stories/StoriesStrip";
 
 export function App() {
     const { status, user } = useAuth();
@@ -38,10 +39,17 @@ export function App() {
                 </nav>
             </header>
             <main id="main">
+                <StoriesStrip />
                 <section aria-labelledby="feed-title">
                     <h2 id="feed-title">Evidence feed</h2>
                     {user ? <EvidenceUploadForm onPosted={feed.applyDelta} /> : <p>Sign in to post and verify evidence.</p>}
-                    <PostStream posts={feed.posts} status={feed.status} />
+                    <PostStream
+                        posts={feed.posts}
+                        status={feed.status}
+                        viewerUid={user?.uid ?? null}
+                        onUpdated={feed.applyDelta}
+                        onRequireSignIn={() => openDialog("sign-in")}
+                    />
                 </section>
             </main>
             <AuthDialog

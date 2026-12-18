@@ -5,6 +5,11 @@ function newestFirst(a: Post, b: Post): number {
     return a._id < b._id ? 1 : a._id > b._id ? -1 : 0;
 }
 
+function isNewer(candidate: Post, existing: Post): boolean {
+    if (candidate.rev !== existing.rev) return candidate.rev > existing.rev;
+    return candidate.updatedAt > existing.updatedAt;
+}
+
 /**
  * Delta-state sync (0.2): merges incoming posts into the current list instead
  * of refetching /posts. Deduplicated by _id — the uploader receives its own
@@ -19,7 +24,7 @@ export function mergePosts(current: readonly Post[], incoming: readonly Post[]):
     let changed = false;
     for (const post of incoming) {
         const existing = byId.get(post._id);
-        if (!existing || post.updatedAt > existing.updatedAt) {
+        if (!existing || isNewer(post, existing)) {
             byId.set(post._id, post);
             changed = true;
         }

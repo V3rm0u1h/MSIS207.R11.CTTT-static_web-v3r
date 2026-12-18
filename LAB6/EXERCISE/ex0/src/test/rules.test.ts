@@ -83,6 +83,25 @@ describe("0.2 upload and feed hygiene", () => {
     });
 });
 
+describe("Sprint 1 contract", () => {
+    it("exports the three named components and strictly typed PostProps / StoryProps", () => {
+        expect(code(join(SRC, "stories", "StoriesStrip.tsx"))).toMatch(/export function StoriesStrip\b/);
+        expect(code(join(SRC, "stories", "StoriesStrip.tsx"))).toMatch(/export interface StoryProps \{/);
+        expect(code(join(SRC, "feed", "EvidenceUploadForm.tsx"))).toMatch(/export function EvidenceUploadForm\b/);
+        expect(code(join(SRC, "feed", "PostStream.tsx"))).toMatch(/export function PostStream\b/);
+        expect(code(join(SRC, "feed", "PostCard.tsx"))).toMatch(/export interface PostProps \{/);
+        expect(offenders(/:\s*any\b|as any\b/)).toEqual([]);
+    });
+
+    it("every mapped list item has a key", () => {
+        for (const { file, text } of sources.filter((s) => s.file.endsWith(".tsx"))) {
+            for (const m of text.matchAll(/\.map\(\(([^)]*)\)\s*=>\s*\(?\s*<([A-Za-z]+)([^>]*)>/g)) {
+                expect(m[3], `${file}: <${m[2]}> in .map without key`).toMatch(/\bkey=/);
+            }
+        }
+    });
+});
+
 describe("Project rules", () => {
     it("Rule 1 — zero div-soup in components and the HTML shell", () => {
         expect(offenders(/<div\b/)).toEqual([]);

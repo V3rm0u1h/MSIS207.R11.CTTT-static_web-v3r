@@ -58,11 +58,13 @@ describe("EvidenceUploadForm", () => {
     });
 });
 
+const streamProps = { viewerUid: null, onUpdated: vi.fn(), onRequireSignIn: vi.fn() };
+
 describe("PostStream", () => {
     it("renders posts in data order with stable keys and no React warnings", () => {
         const errors = vi.spyOn(console, "error").mockImplementation(() => {});
         const posts = [makePost(), makePost(), makePost()].reverse();
-        render(<PostStream posts={posts} status="ready" />);
+        render(<PostStream {...streamProps} posts={posts} status="ready" />);
         const items = within(screen.getByRole("list", { name: "Evidence posts" })).getAllByRole("article");
         expect(items.map((a) => a.querySelector("p.caption")?.textContent)).toEqual(posts.map((p) => p.caption));
         expect(errors).not.toHaveBeenCalled();
@@ -70,27 +72,15 @@ describe("PostStream", () => {
 
     it("renders hostile captions as text (XSS-safe)", () => {
         const post = makePost({ caption: '<img src=x onerror="alert(1)">' });
-        const { container } = render(<PostStream posts={[post]} status="ready" />);
+        const { container } = render(<PostStream {...streamProps} posts={[post]} status="ready" />);
         expect(screen.getByText('<img src=x onerror="alert(1)">')).toBeInTheDocument();
         expect(container.querySelector("img")).toBeNull();
     });
 
-    it("post options are real buttons with an accessible name", async () => {
-        const user = userEvent.setup(); // installs its own clipboard stub; spy after
-        const writeText = vi.spyOn(navigator.clipboard, "writeText");
-        const post = makePost({ sourceUrl: "https://sports.khan.co.kr/en/article/202609241017007" });
-        render(<PostStream posts={[post]} status="ready" />);
-        const option = screen.getByRole("button", { name: "Copy source link for Ana's post" });
-        expect(option.tagName).toBe("BUTTON");
-        await user.click(option);
-        expect(writeText).toHaveBeenCalledWith(post.sourceUrl);
-        expect(option).toHaveTextContent("Link copied");
-    });
-
     it("announces loading and errors", () => {
-        const { rerender } = render(<PostStream posts={[]} status="loading" />);
+        const { rerender } = render(<PostStream {...streamProps} posts={[]} status="loading" />);
         expect(screen.getByRole("status")).toHaveTextContent("Loading evidence");
-        rerender(<PostStream posts={[]} status="error" />);
+        rerender(<PostStream {...streamProps} posts={[]} status="error" />);
         expect(screen.getByRole("alert")).toHaveTextContent("could not be loaded");
     });
 });

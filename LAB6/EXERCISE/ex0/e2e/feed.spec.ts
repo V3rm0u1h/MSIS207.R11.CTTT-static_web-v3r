@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { PNG_1PX, createAccount, pusherStats, signIn, watchConsole } from "./helpers";
 
 test("FormData upload reaches another browser as a Pusher delta, without refetching /api/posts", async ({ browser, request }) => {
+    const baseline = (await pusherStats(request)).activeConnections;
     const account = await createAccount(request, "Delta Poster");
     const poster = await browser.newPage();
     const observer = await browser.newPage();
@@ -41,10 +42,12 @@ test("FormData upload reaches another browser as a Pusher delta, without refetch
     await expect(observerCard.getByRole("heading", { name: "Delta Poster" })).toBeVisible();
     expect(observerFeedGets).toHaveLength(1); // the initial load only
 
-    await expect(posterCard.getByRole("button", { name: "Copy source link for Delta Poster's post" })).toBeVisible();
+    await expect(posterCard.getByRole("button", { name: "Share Delta Poster's evidence" })).toBeVisible();
     expect(problems.flat()).toEqual([]);
     await poster.close();
     await observer.close();
+    // Leave the stack as found: both sockets must actually close.
+    await expect.poll(async () => (await pusherStats(request)).activeConnections).toBe(baseline);
 });
 
 test("closing a page disconnects its Pusher socket (no leaked connections)", async ({ browser, request }) => {

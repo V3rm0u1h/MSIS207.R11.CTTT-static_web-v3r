@@ -44,3 +44,18 @@ export async function createPost(form: FormData): Promise<Post> {
     if (!res.ok) throw await readError(res);
     return z.object({ post: PostSchema }).parse(await res.json()).post;
 }
+
+export type ReactionKind = "likes" | "verifications";
+
+/** Idempotent reaction set (PUT) / unset (DELETE); returns the updated post. */
+export async function setReaction(postId: string, kind: ReactionKind, on: boolean): Promise<Post> {
+    if (!/^[a-f0-9]{24}$/.test(postId)) throw new TypeError(`Invalid post id: ${postId}`);
+    const token = await getIdToken();
+    if (!token) throw new ApiError(401, "Sign in to react");
+    const res = await fetch(`/api/posts/${postId}/${kind}`, {
+        method: on ? "PUT" : "DELETE",
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }
+    });
+    if (!res.ok) throw await readError(res);
+    return z.object({ post: PostSchema }).parse(await res.json()).post;
+}

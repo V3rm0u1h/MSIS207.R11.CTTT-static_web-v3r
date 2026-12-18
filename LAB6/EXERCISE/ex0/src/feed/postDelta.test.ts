@@ -25,6 +25,13 @@ describe("mergePosts (delta-state sync)", () => {
         expect(mergePosts(merged, [post])).toBe(merged); // stale delta ignored
     });
 
+    it("orders same-millisecond updates by rev", () => {
+        const post = makePost();
+        const r1 = { ...post, likedBy: ["a"], rev: 1 };
+        const r2 = { ...post, likedBy: ["a", "b"], rev: 2 };
+        expect(mergePosts(mergePosts([post], [r2]), [r1])[0]?.likedBy).toEqual(["a", "b"]);
+    });
+
     it("keeps order stable when a delta arrives out of order or before the first page", () => {
         const [a, b, c] = [makePost(), makePost(), makePost()];
         const early = mergePosts([], [c!]);

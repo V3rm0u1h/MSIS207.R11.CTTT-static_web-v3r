@@ -10,6 +10,8 @@ export interface Post {
     mediaUrl: string | null;
     likedBy: string[];
     verifiedBy: string[];
+    /** Server revision, bumped by every reaction change. */
+    rev: number;
     createdAt: string;
     updatedAt: string;
 }
@@ -26,6 +28,7 @@ export const PostSchema = z.object({
     mediaUrl: z.string().regex(/^\/media\/[\w-]+\.(?:jpg|png|webp)$/).nullable(),
     likedBy: z.array(z.string()),
     verifiedBy: z.array(z.string()),
+    rev: z.number().int().min(0),
     createdAt: isoDate,
     updatedAt: isoDate
 });

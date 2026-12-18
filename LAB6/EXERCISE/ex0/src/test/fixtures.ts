@@ -15,6 +15,7 @@ export function makePost(overrides: Partial<Post> = {}): Post {
         mediaUrl: null,
         likedBy: [],
         verifiedBy: [],
+        rev: 0,
         createdAt: created,
         updatedAt: created,
         ...overrides

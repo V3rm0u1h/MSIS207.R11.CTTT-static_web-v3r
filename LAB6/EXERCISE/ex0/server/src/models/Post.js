@@ -8,7 +8,10 @@ const postSchema = new mongoose.Schema(
         sourceUrl: { type: String, trim: true, maxlength: 500 },
         mediaPath: { type: String },
         likedBy: { type: [String], default: [] },
-        verifiedBy: { type: [String], default: [] }
+        verifiedBy: { type: [String], default: [] },
+        // Monotonic revision, bumped by every reaction toggle; clients keep the
+        // highest rev, so two updates in the same millisecond still order.
+        rev: { type: Number, default: 0, min: 0 }
     },
     { timestamps: true, versionKey: false }
 );
@@ -29,6 +32,7 @@ export function toPostDTO(doc) {
         mediaUrl: doc.mediaPath ? `/media/${doc.mediaPath}` : null,
         likedBy: [...doc.likedBy],
         verifiedBy: [...doc.verifiedBy],
+        rev: doc.rev ?? 0,
         createdAt: new Date(doc.createdAt).toISOString(),
         updatedAt: new Date(doc.updatedAt).toISOString()
     };
