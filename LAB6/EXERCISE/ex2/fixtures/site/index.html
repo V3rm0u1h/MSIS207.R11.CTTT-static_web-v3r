@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>QA fixture: evidence feed</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Evidence feed</h1>
+      </header>
+      <section aria-labelledby="posts-title">
+        <h2 id="posts-title">Latest posts</h2>
+        <article>
+          <p>Recoil telemetry clip uploaded for review.</p>
+          <div class="like" onclick="like(1)">Like</div>
+        </article>
+      </section>
+    </main>
+    <script>
+      function like(id) {
+        document.getElementById('status').textContent = 'Liked ' + id;
+      }
+    </script>
+    <p id="status" role="status"></p>
+  </body>
+</html>
