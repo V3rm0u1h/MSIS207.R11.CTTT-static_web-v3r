@@ -1,8 +1,10 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * E2E in the installed Microsoft Edge against the Firebase Auth Emulator
- * (127.0.0.1:9201, project demo-lab6). No real Firebase project or key is used.
+ * E2E in the installed Microsoft Edge against local stand-ins: Firebase Auth
+ * Emulator (127.0.0.1:9201, project demo-lab6), the API dev stack (:4201,
+ * in-memory MongoDB) and a local Pusher-protocol server (:6201).
+ * No real Firebase/Pusher project or key is used.
  */
 export default defineConfig({
     testDir: "e2e",
@@ -20,6 +22,12 @@ export default defineConfig({
             url: "http://127.0.0.1:9201",
             reuseExistingServer: true,
             timeout: 180_000
+        },
+        {
+            command: "npm --prefix server run dev:stack",
+            url: "http://127.0.0.1:4201/api/health",
+            reuseExistingServer: true,
+            timeout: 120_000
         },
         {
             command: "npm run dev:stack",

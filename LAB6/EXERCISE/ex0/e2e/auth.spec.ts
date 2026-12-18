@@ -1,21 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-
-const EMULATOR = "http://127.0.0.1:9201";
-
-/** Collects console warnings/errors and page errors for a zero-warning assertion. */
-function watchConsole(page: Page): string[] {
-    const problems: string[] = [];
-    page.on("console", (msg) => {
-        if (msg.type() === "warning" || msg.type() === "error") problems.push(`${msg.type()}: ${msg.text()}`);
-    });
-    page.on("pageerror", (err) => problems.push(`pageerror: ${err.message}`));
-    return problems;
-}
-
-function uniqueEmail(tag: string) {
-    return `${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
-}
+import { EMULATOR, uniqueEmail, watchConsole } from "./helpers";
 
 test.beforeAll(async ({ request }) => {
     await request.delete(`${EMULATOR}/emulator/v1/projects/demo-lab6/accounts`);

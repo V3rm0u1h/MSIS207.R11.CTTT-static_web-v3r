@@ -2,11 +2,15 @@ import { useState } from "react";
 import { AuthDialog, type AuthMode } from "./auth/AuthDialog";
 import { useAuth } from "./auth/AuthProvider";
 import { signOutUser } from "./lib/firebase";
+import { EvidenceUploadForm } from "./feed/EvidenceUploadForm";
+import { PostStream } from "./feed/PostStream";
+import { useEvidenceFeed } from "./feed/useEvidenceFeed";
 
 export function App() {
     const { status, user } = useAuth();
     const [dialogMode, setDialogMode] = useState<AuthMode>("sign-in");
     const [dialogOpen, setDialogOpen] = useState(false);
+    const feed = useEvidenceFeed();
 
     function openDialog(mode: AuthMode) {
         setDialogMode(mode);
@@ -36,7 +40,8 @@ export function App() {
             <main id="main">
                 <section aria-labelledby="feed-title">
                     <h2 id="feed-title">Evidence feed</h2>
-                    <p>{user ? `Welcome back, ${user.displayName}.` : "Sign in to post and verify evidence."}</p>
+                    {user ? <EvidenceUploadForm onPosted={feed.applyDelta} /> : <p>Sign in to post and verify evidence.</p>}
+                    <PostStream posts={feed.posts} status={feed.status} />
                 </section>
             </main>
             <AuthDialog

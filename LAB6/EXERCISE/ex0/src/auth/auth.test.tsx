@@ -28,6 +28,9 @@ vi.mock("../lib/firebase", () => ({
     getIdToken: vi.fn(async () => null)
 }));
 
+vi.mock("../lib/api", () => ({ fetchPosts: vi.fn(async () => []), createPost: vi.fn(), ApiError: Error }));
+vi.mock("../lib/pusher", () => ({ createPusherClient: () => null }));
+
 import { App } from "../App";
 import { AuthProvider } from "./AuthProvider";
 
@@ -84,7 +87,7 @@ describe("auth hygiene: onAuthStateChanged subscription", () => {
 
     it("shows a loading status until Firebase reports, then the signed-in name", () => {
         renderApp();
-        expect(screen.getByRole("status")).toHaveTextContent("Checking session");
+        expect(within(screen.getByRole("navigation", { name: "Account" })).getByRole("status")).toHaveTextContent("Checking session");
         act(() => fb.emit({ uid: "u1", email: "ana@example.com", displayName: null } as User));
         expect(screen.getByText("ana")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();

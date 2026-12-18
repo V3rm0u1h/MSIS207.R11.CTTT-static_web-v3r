@@ -58,6 +58,31 @@ describe("0.1 legacy purge", () => {
     });
 });
 
+describe("0.2 upload and feed hygiene", () => {
+    it("uses no Node-only form-data package and no manual multipart header", () => {
+        expect(offenders(/from ["']form-data["']|require\(["']form-data["']\)/)).toEqual([]);
+        expect(offenders(/multipart\/form-data|boundary=/i)).toEqual([]);
+        const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { dependencies: Record<string, string> };
+        expect(Object.keys(pkg.dependencies)).not.toContain("form-data");
+    });
+
+    it("has no console.log in app code and no postDat typo", () => {
+        expect(offenders(/console\.log/)).toEqual([]);
+        expect(offenders(/\bpostDat\b/)).toEqual([]);
+    });
+
+    it("has no clickable non-button elements", () => {
+        expect(offenders(/<(?:div|span|li|p|article|section)\b[^>]*\bonClick=/)).toEqual([]);
+    });
+
+    it("never refetches the feed from a Pusher handler", () => {
+        const hook = code(join(SRC, "feed", "usePusherDelta.ts"));
+        expect(hook).not.toMatch(/fetchPosts|fetch\(/);
+        expect(hook).toMatch(/channel\.unbind_all\(\)/);
+        expect(hook).toMatch(/pusher\.disconnect\(\)/);
+    });
+});
+
 describe("Project rules", () => {
     it("Rule 1 — zero div-soup in components and the HTML shell", () => {
         expect(offenders(/<div\b/)).toEqual([]);

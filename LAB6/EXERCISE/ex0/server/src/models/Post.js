@@ -1,0 +1,35 @@
+import mongoose from "mongoose";
+
+const postSchema = new mongoose.Schema(
+    {
+        authorUid: { type: String, required: true, index: true },
+        authorName: { type: String, required: true, trim: true, maxlength: 80 },
+        caption: { type: String, required: true, trim: true, minlength: 1, maxlength: 500 },
+        sourceUrl: { type: String, trim: true, maxlength: 500 },
+        mediaPath: { type: String },
+        likedBy: { type: [String], default: [] },
+        verifiedBy: { type: [String], default: [] }
+    },
+    { timestamps: true, versionKey: false }
+);
+
+// The feed query is `find().sort({ createdAt: -1, _id: -1 })`.
+postSchema.index({ createdAt: -1, _id: -1 });
+
+export const Post = mongoose.models.Post ?? mongoose.model("Post", postSchema);
+
+/** Public JSON shape shared by REST responses and Pusher deltas. */
+export function toPostDTO(doc) {
+    return {
+        _id: String(doc._id),
+        authorUid: doc.authorUid,
+        authorName: doc.authorName,
+        caption: doc.caption,
+        sourceUrl: doc.sourceUrl ?? null,
+        mediaUrl: doc.mediaPath ? `/media/${doc.mediaPath}` : null,
+        likedBy: [...doc.likedBy],
+        verifiedBy: [...doc.verifiedBy],
+        createdAt: new Date(doc.createdAt).toISOString(),
+        updatedAt: new Date(doc.updatedAt).toISOString()
+    };
+}
