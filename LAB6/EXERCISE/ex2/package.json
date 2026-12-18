@@ -14,13 +14,19 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.145",
+    "@ai-sdk/mcp": "^2.0.119",
     "@modelcontextprotocol/client": "^2.6.0",
     "@modelcontextprotocol/node": "^2.1.3",
     "@modelcontextprotocol/server": "^2.6.0",
+    "ai": "^7.1.14",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ai-sdk/provider": "^4.0.43",
+    "@playwright/mcp": "^0.0.88",
     "@types/node": "^26.6.12",
+    "chrome-devtools-mcp": "^1.17.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

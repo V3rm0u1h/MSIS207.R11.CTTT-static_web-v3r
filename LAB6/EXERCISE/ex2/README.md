@@ -43,3 +43,15 @@ npm install
 npm run typecheck   # tsc --noEmit (strict)
 npm test            # vitest: in-memory, stdio frame purity, HTTP 403/127.0.0.1
 ```
+
+## 2.2 Bounded QA agent (`src/agent`)
+
+- `ToolLoopAgent` from the AI SDK (`ai` v7) with `stopWhen: isStepCount(20)`. A test with a model that never stops calling tools checks that it is cut off at exactly 20 model calls. `createQaAgent` throws a TypeError for any budget above 20.
+- `toolApproval` (an allowlist, `approvalPolicy.ts`):
+  - `apply_patch` → `'user-approval'`
+  - read-only snapshot/lint/trace tools → run
+  - navigation → loopback URLs only; anything else is auto-denied with a reason
+  - every other tool, including Playwright click/type/evaluate/screenshot and tools added later → `'user-approval'`
+- `runWithApprovals` → returns the `tool-approval-request`s to a human callback, sends back a `tool-approval-response`, and stops after 3 rounds.
+- MCP clients (`@ai-sdk/mcp`, stdio): our 2.1 server, `@playwright/mcp` (installed Edge, `--headless --isolated --image-responses omit`), and `chrome-devtools-mcp`.
+- No API key is needed in tests. `scriptedModel` (built on `MockLanguageModelV4`) replays a fixed plan against the **real** MCP servers.

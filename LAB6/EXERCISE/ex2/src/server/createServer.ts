@@ -58,8 +58,16 @@ export function toolError(message: string): CallToolResult {
   return { isError: true, content: [{ type: 'text', text: message }] };
 }
 
+/**
+ * Success result. The spec asks tools that return structuredContent to also
+ * serialise it into a text block: hosts such as the AI SDK MCP adapter pass
+ * only `content` to the model, so a bare summary would hide the data.
+ */
 function ok<T extends Record<string, unknown>>(structured: T, summary: string): CallToolResult {
-  return { content: [{ type: 'text', text: summary }], structuredContent: structured };
+  return {
+    content: [{ type: 'text', text: `${summary}\n${JSON.stringify(structured)}` }],
+    structuredContent: structured,
+  };
 }
 
 async function guard(log: Logger, tool: string, run: () => Promise<CallToolResult>): Promise<CallToolResult> {

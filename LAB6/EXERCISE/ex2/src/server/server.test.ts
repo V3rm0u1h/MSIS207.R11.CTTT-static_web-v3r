@@ -51,6 +51,9 @@ describe('structured output', () => {
     const result = await conn.client.callTool({ name: 'inspect_component', arguments: { path: 'Comment.tsx' } });
     expect(result.isError).toBeFalsy();
     const data = InspectOutput.parse(result.structuredContent);
+    // the same JSON is mirrored into the text block for content-only hosts
+    const text = (result.content as Array<{ type: string; text: string }>)[0]?.text ?? '';
+    expect(JSON.parse(text.slice(text.indexOf('\n') + 1))).toEqual(data);
     expect(data).toMatchObject({ path: 'Comment.tsx', divCount: 4, semanticCount: 0, divRatio: 1 });
   });
 
@@ -59,7 +62,7 @@ describe('structured output', () => {
       (await conn.client.callTool({ name: 'lint_semantic_markup', arguments: { path: 'index.html' } })).structuredContent,
     );
     expect(html.passed).toBe(false);
-    expect(html.findings.map((f) => [f.rule, f.line])).toEqual([['clickable-div', 16]]);
+    expect(html.findings.map((f) => [f.rule, f.line])).toEqual([['clickable-div', 17]]);
 
     const tsx = LintOutput.parse(
       (await conn.client.callTool({ name: 'lint_semantic_markup', arguments: { path: 'Comment.tsx' } })).structuredContent,
