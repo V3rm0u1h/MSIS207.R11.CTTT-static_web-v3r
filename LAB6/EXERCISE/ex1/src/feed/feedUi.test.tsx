@@ -6,12 +6,14 @@ import { makePost } from "../test/fixtures";
 vi.mock("../lib/api", async (orig) => ({
     ...(await orig<typeof import("../lib/api")>()),
     createPost: vi.fn(),
-    signUpload: vi.fn(),
-    uploadToStorage: vi.fn()
+    signUpload: vi.fn()
 }));
+vi.mock("../lib/upload", async (orig) => ({ ...(await orig<typeof import("../lib/upload")>()), uploadWithProgress: vi.fn() }));
 vi.mock("../lib/firebase", () => ({ getIdToken: vi.fn(async () => "t") }));
 
-import { createPost, signUpload, uploadToStorage } from "../lib/api";
+import { ApiError, createPost, signUpload } from "../lib/api";
+import { uploadWithProgress } from "../lib/upload";
+import { SIGNED, pngFile } from "../test/signed";
 import { EvidenceUploadForm } from "./EvidenceUploadForm";
 import { PostStream } from "./PostStream";
 
@@ -19,45 +21,42 @@ afterEach(() => {
     vi.restoreAllMocks();
     vi.mocked(createPost).mockReset();
     vi.mocked(signUpload).mockReset();
-    vi.mocked(uploadToStorage).mockReset();
+    vi.mocked(uploadWithProgress).mockReset();
 });
 
-const SIGNED = {
-    uploadUrl: "https://store.example/evidence/uploads/ana/00000000-0000-4000-8000-000000000000.png?X-Amz-Signature=abc",
-    method: "PUT" as const,
-    headers: { "Content-Type": "image/png" as const },
-    key: "uploads/ana/00000000-0000-4000-8000-000000000000.png",
-    publicUrl: "https://store.example/evidence/uploads/ana/00000000-0000-4000-8000-000000000000.png",
-    expiresIn: 300
-};
-
-describe("EvidenceUploadForm (sign → direct PUT → JSON post)", () => {
-    it("uploads the image directly, then posts JSON with the issued key, then resets", async () => {
+describe("EvidenceUploadForm (image already in storage → JSON post)", () => {
+    it("posts JSON with the uploaded key after ImageUpload finishes, then resets", async () => {
         const post = makePost();
         vi.mocked(signUpload).mockResolvedValue(SIGNED);
-        vi.mocked(uploadToStorage).mockResolvedValue();
+        vi.mocked(uploadWithProgress).mockResolvedValue();
         vi.mocked(createPost).mockResolvedValue(post);
         const onPosted = vi.fn();
         const user = userEvent.setup();
         render(<EvidenceUploadForm onPosted={onPosted} />);
         await user.type(screen.getByLabelText("Caption"), "Second notice names HIMASS and TANVUU");
         await user.type(screen.getByLabelText("Source link (optional)"), "https://www.invenglobal.com/datalab/articles/26248");
-        const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "frame.png", { type: "image/png" });
-        await user.upload(screen.getByLabelText(/^Image/), file);
+        await user.upload(screen.getByLabelText(/^Choose image/), pngFile());
+        expect(await screen.findByText("Image uploaded.")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Post evidence" }));
 
-        expect(signUpload).toHaveBeenCalledWith(file);
-        expect(uploadToStorage).toHaveBeenCalledWith(SIGNED, file);
         expect(createPost).toHaveBeenCalledWith({
             caption: "Second notice names HIMASS and TANVUU",
             sourceUrl: "https://www.invenglobal.com/datalab/articles/26248",
             mediaKey: SIGNED.key
         });
-        const order = [signUpload, uploadToStorage, createPost].map((fn) => vi.mocked(fn).mock.invocationCallOrder[0]!);
-        expect(order).toEqual([...order].sort((a, b) => a - b));
         expect(onPosted).toHaveBeenCalledWith(post);
         expect(screen.getByLabelText("Caption")).toHaveValue("");
-        expect(screen.getByRole("status")).toHaveTextContent("Evidence posted.");
+        expect(screen.queryByRole("img")).toBeNull(); // ImageUpload remounted
+        expect(screen.getByText("Evidence posted.")).toBeInTheDocument();
+    });
+
+    it("disables submit while the image is uploading", async () => {
+        vi.mocked(signUpload).mockResolvedValue(SIGNED);
+        vi.mocked(uploadWithProgress).mockReturnValue(new Promise(() => {}));
+        const user = userEvent.setup();
+        render(<EvidenceUploadForm onPosted={vi.fn()} />);
+        await user.upload(screen.getByLabelText(/^Choose image/), pngFile());
+        expect(await screen.findByRole("button", { name: "Waiting for upload…" })).toBeDisabled();
     });
 
     it("text-only posts skip signing and storage", async () => {
@@ -67,31 +66,16 @@ describe("EvidenceUploadForm (sign → direct PUT → JSON post)", () => {
         await user.type(screen.getByLabelText("Caption"), "Text only");
         await user.click(screen.getByRole("button", { name: "Post evidence" }));
         expect(signUpload).not.toHaveBeenCalled();
-        expect(uploadToStorage).not.toHaveBeenCalled();
         expect(createPost).toHaveBeenCalledWith({ caption: "Text only" });
     });
 
-    it("does not create the post when the storage upload fails", async () => {
-        vi.mocked(signUpload).mockResolvedValue(SIGNED);
-        vi.mocked(uploadToStorage).mockRejectedValue(new Error("403"));
+    it("shows server validation errors", async () => {
+        vi.mocked(createPost).mockRejectedValue(new ApiError(400, "Validation failed", { caption: "Caption is required" }));
         const user = userEvent.setup();
         render(<EvidenceUploadForm onPosted={vi.fn()} />);
-        await user.type(screen.getByLabelText("Caption"), "c");
-        await user.upload(screen.getByLabelText(/^Image/), new File([new Uint8Array(4)], "a.png", { type: "image/png" }));
+        await user.type(screen.getByLabelText("Caption"), " ");
         await user.click(screen.getByRole("button", { name: "Post evidence" }));
-        expect(createPost).not.toHaveBeenCalled();
-        expect(screen.getByRole("alert")).toHaveTextContent("Upload failed. Try again.");
-    });
-
-    it("blocks an oversized image client-side before asking for a signature", async () => {
-        const user = userEvent.setup();
-        render(<EvidenceUploadForm onPosted={vi.fn()} />);
-        await user.type(screen.getByLabelText("Caption"), "Big");
-        const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.png", { type: "image/png" });
-        await user.upload(screen.getByLabelText(/^Image/), big);
-        await user.click(screen.getByRole("button", { name: "Post evidence" }));
-        expect(signUpload).not.toHaveBeenCalled();
-        expect(screen.getByRole("alert")).toHaveTextContent("Image must be 5 MB or smaller.");
+        expect(await screen.findByText("Caption is required")).toBeInTheDocument();
     });
 });
 

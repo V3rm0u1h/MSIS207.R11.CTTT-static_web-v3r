@@ -4,6 +4,13 @@ import { afterEach } from "vitest";
 
 afterEach(cleanup);
 
+// jsdom has no object URLs; give previews a deterministic stand-in.
+if (typeof URL.createObjectURL !== "function") {
+    let n = 0;
+    URL.createObjectURL = () => `blob:test/${++n}`;
+    URL.revokeObjectURL = () => {};
+}
+
 /*
  * jsdom does not implement HTMLDialogElement's modal methods. Minimal,
  * spec-faithful polyfill (same contract as LAB4 HW3): showModal() on an open

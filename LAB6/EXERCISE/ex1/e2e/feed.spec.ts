@@ -29,7 +29,7 @@ test("image goes browser → storage directly (presigned PUT), JSON metadata →
     const caption = `Second KRAFTON notice named both players ${Date.now()}`;
     await poster.getByLabel("Caption").fill(caption);
     await poster.getByLabel("Source link (optional)").fill("https://www.invenglobal.com/datalab/articles/26248");
-    await poster.getByLabel(/^Image/).setInputFiles({ name: "frame.png", mimeType: "image/png", buffer: PNG_1PX });
+    await poster.getByLabel(/^Choose image/).setInputFiles({ name: "frame.png", mimeType: "image/png", buffer: PNG_1PX });
 
     const storagePut = poster.waitForRequest((req) => req.method() === "PUT" && req.url().startsWith(`${STORE}/evidence/uploads/`));
     await poster.getByRole("button", { name: "Post evidence" }).click();
@@ -93,7 +93,7 @@ test("a script disguised as a PNG is uploaded to storage but rejected by magic b
 
     const caption = `Disguised upload ${Date.now()}`;
     await page.getByLabel("Caption").fill(caption);
-    await page.getByLabel(/^Image/).setInputFiles({
+    await page.getByLabel(/^Choose image/).setInputFiles({
         name: "evidence.png",
         mimeType: "image/png",
         buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>')

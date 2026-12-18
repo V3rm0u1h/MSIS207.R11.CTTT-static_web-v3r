@@ -24,8 +24,21 @@ export interface FirebaseWebConfig {
     emulatorHost: string | undefined;
 }
 
-/** Parses an env object (import.meta.env by default) into a typed config or null. */
-export function readFirebaseConfig(env: Record<string, unknown> = import.meta.env): FirebaseWebConfig | null {
+/**
+ * Each variable is read by its full static name, so Vite inlines exactly
+ * these values. Passing the whole `import.meta.env` object would inline every
+ * exposed variable into the bundle (found by scripts/check-bundle-secrets.mjs).
+ */
+const CLIENT_ENV: Record<string, unknown> = {
+    VITE_FIREBASE_API_KEY: import.meta.env.VITE_FIREBASE_API_KEY,
+    VITE_FIREBASE_AUTH_DOMAIN: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    VITE_FIREBASE_PROJECT_ID: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    VITE_FIREBASE_APP_ID: import.meta.env.VITE_FIREBASE_APP_ID,
+    VITE_FIREBASE_AUTH_EMULATOR_HOST: import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_HOST
+};
+
+/** Parses an env object (the client's VITE_ values by default) into a typed config or null. */
+export function readFirebaseConfig(env: Record<string, unknown> = CLIENT_ENV): FirebaseWebConfig | null {
     const emulator = env.VITE_FIREBASE_AUTH_EMULATOR_HOST;
     const parsed = FirebaseEnvSchema.safeParse({
         ...env,

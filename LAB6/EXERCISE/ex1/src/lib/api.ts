@@ -58,11 +58,7 @@ export async function signUpload(file: File): Promise<SignedUpload> {
     return SignedUploadSchema.parse(await res.json());
 }
 
-/** Step 2: the browser PUTs the bytes straight to object storage (never via Express). */
-export async function uploadToStorage(signed: SignedUpload, file: File): Promise<void> {
-    const res = await fetch(signed.uploadUrl, { method: signed.method, headers: signed.headers, body: file });
-    if (!res.ok) throw new ApiError(res.status, "The image upload was rejected by storage");
-}
+// Step 2 (browser → storage PUT with progress) lives in ./upload.ts.
 
 export interface NewPost {
     caption: string;

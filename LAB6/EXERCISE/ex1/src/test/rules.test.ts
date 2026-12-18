@@ -46,6 +46,10 @@ describe("0.1 legacy purge", () => {
         expect(code(join(SRC, "lib", "env.ts"))).toMatch(/import\.meta\.env/);
     });
 
+    it("reads env vars by static name, never the whole import.meta.env object (no bulk inlining)", () => {
+        expect(offenders(/import\.meta\.env(?!\.)/)).toEqual([]);
+    });
+
     it("never subscribes to auth inside an effect that depends on form state", () => {
         const provider = code(join(SRC, "auth", "AuthProvider.tsx"));
         expect(provider).toMatch(/subscribeToAuth\([\s\S]*?\}, \[\]\);/);

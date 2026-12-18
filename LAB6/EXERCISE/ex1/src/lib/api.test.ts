@@ -3,7 +3,7 @@ import { makePost } from "../test/fixtures";
 
 vi.mock("./firebase", () => ({ getIdToken: vi.fn(async () => "id-token-123") }));
 
-import { ApiError, createPost, fetchPosts, signUpload, uploadToStorage, type SignedUpload } from "./api";
+import { ApiError, createPost, fetchPosts, signUpload, type SignedUpload } from "./api";
 import { getIdToken } from "./firebase";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -48,26 +48,6 @@ describe("step 1: signUpload sends metadata only", () => {
         vi.mocked(getIdToken).mockResolvedValueOnce(null);
         await expect(signUpload(png())).rejects.toMatchObject({ status: 401 });
         expect(fetchMock).not.toHaveBeenCalled();
-    });
-});
-
-describe("step 2: uploadToStorage", () => {
-    it("PUTs the File to the signed URL with exactly the signed Content-Type and no Authorization", async () => {
-        fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
-        const file = png();
-        await uploadToStorage(SIGNED, file);
-        const [url, init] = fetchMock.mock.calls[0]!;
-        expect(url).toBe(SIGNED.uploadUrl);
-        expect(init?.method).toBe("PUT");
-        expect(init?.body).toBe(file);
-        const headers = new Headers(init?.headers);
-        expect(headers.get("content-type")).toBe("image/png");
-        expect(headers.has("authorization")).toBe(false); // the ID token never goes to storage
-    });
-
-    it("surfaces a storage rejection", async () => {
-        fetchMock.mockResolvedValue(new Response("<Error/>", { status: 403 }));
-        await expect(uploadToStorage(SIGNED, png())).rejects.toMatchObject({ status: 403 });
     });
 });
 

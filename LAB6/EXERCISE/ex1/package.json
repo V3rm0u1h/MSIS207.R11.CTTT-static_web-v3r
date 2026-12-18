@@ -10,7 +10,8 @@
     "test": "vitest run",
     "emulators": "npx --yes firebase-tools@15 emulators:start --only auth --project demo-lab6-ex1",
     "test:e2e": "playwright test",
-    "dev:stack": "vite --mode stack"
+    "dev:stack": "vite --mode stack",
+    "check:bundle": "node scripts/check-bundle-secrets.mjs"
   },
   "dependencies": {
     "firebase": "^13.5.1",

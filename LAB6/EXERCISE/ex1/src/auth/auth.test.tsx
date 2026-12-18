@@ -28,7 +28,7 @@ vi.mock("../lib/firebase", () => ({
     getIdToken: vi.fn(async () => null)
 }));
 
-vi.mock("../lib/api", () => ({ fetchPosts: vi.fn(async () => []), createPost: vi.fn(), ApiError: Error }));
+vi.mock("../lib/api", async (orig) => ({ ...(await orig<typeof import("../lib/api")>()), fetchPosts: vi.fn(async () => []), createPost: vi.fn() }));
 vi.mock("../lib/pusher", () => ({ createPusherClient: () => null }));
 
 import { App } from "../App";

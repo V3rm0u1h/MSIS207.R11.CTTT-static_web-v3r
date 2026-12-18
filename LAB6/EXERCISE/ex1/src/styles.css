@@ -102,3 +102,30 @@ main { padding: 1rem clamp(1rem, 4vw, 2rem); max-width: 42rem; margin-inline: au
 .own-badge { margin: 0; align-self: center; color: var(--ef-muted); font-size: 0.875rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .post footer .count { align-self: center; min-width: 1.5ch; margin-inline: -0.25rem 0.5rem; color: var(--ef-muted); }
+
+.image-upload { border: 1px dashed var(--ef-border); border-radius: 0.5rem; padding: 0.75rem; margin: 0 0 0.75rem; }
+.image-upload legend { padding-inline: 0.25rem; }
+.upload-preview { margin: 0.5rem 0; display: grid; gap: 0.25rem; }
+.upload-preview img { max-width: 100%; max-height: 12rem; width: auto; height: auto; object-fit: contain; border-radius: 0.5rem; background: var(--ef-bg); }
+.upload-preview figcaption { color: var(--ef-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.upload-progress { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.5rem; align-items: center; margin: 0.5rem 0; }
+.upload-progress label { grid-column: 1 / -1; }
+.upload-progress progress { width: 100%; height: 0.75rem; appearance: none; border: none; border-radius: 999px; overflow: hidden; background: var(--ef-bg); }
+.upload-progress progress::-webkit-progress-bar { background: var(--ef-bg); }
+.upload-progress progress::-webkit-progress-value { background: var(--ef-accent); transition: width 0.2s ease-out; }
+.upload-progress progress::-moz-progress-bar { background: var(--ef-accent); }
+.upload-progress progress.is-active::-webkit-progress-value {
+    background-image: repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.18) 0 0.5rem, transparent 0.5rem 1rem);
+    background-size: 1.414rem 100%;
+    animation: upload-stripes 0.8s linear infinite;
+}
+/* Element-level pulse while bytes are in flight (measurable and reduced-motion aware). */
+.upload-progress progress.is-active { animation: upload-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes upload-pulse { from { box-shadow: 0 0 0 0 rgb(250 204 21 / 0); } to { box-shadow: 0 0 0 3px rgb(250 204 21 / 0.35); } }
+.upload-progress output { font-variant-numeric: tabular-nums; color: var(--ef-muted); }
+.upload-actions:empty { display: none; }
+@keyframes upload-stripes { to { background-position: 1.414rem 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .upload-progress progress::-webkit-progress-value { transition: none; animation: none; }
+    .upload-progress progress.is-active { animation: none; }
+}

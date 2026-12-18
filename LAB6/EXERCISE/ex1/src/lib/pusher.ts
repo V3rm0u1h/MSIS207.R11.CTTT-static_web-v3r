@@ -15,8 +15,16 @@ export interface PusherConfig {
     port?: number;
 }
 
+// Read by static name so only these values are inlined (see env.ts).
+const CLIENT_ENV: Record<string, unknown> = {
+    VITE_PUSHER_KEY: import.meta.env.VITE_PUSHER_KEY,
+    VITE_PUSHER_CLUSTER: import.meta.env.VITE_PUSHER_CLUSTER,
+    VITE_PUSHER_HOST: import.meta.env.VITE_PUSHER_HOST,
+    VITE_PUSHER_PORT: import.meta.env.VITE_PUSHER_PORT
+};
+
 /** Public Pusher key/cluster from VITE_ env (the app secret stays on the server). */
-export function readPusherConfig(env: Record<string, unknown> = import.meta.env): PusherConfig | null {
+export function readPusherConfig(env: Record<string, unknown> = CLIENT_ENV): PusherConfig | null {
     const clean = Object.fromEntries(Object.entries(env).map(([k, v]) => [k, v === "" ? undefined : v]));
     const parsed = PusherEnvSchema.safeParse(clean);
     if (!parsed.success) return null;
