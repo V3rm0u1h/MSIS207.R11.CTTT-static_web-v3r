@@ -13,10 +13,12 @@
     "test": "vitest run",
     "check:agents": "tsx scripts/check-agents-md.ts",
     "check:regression": "tsx scripts/require-regression-test.ts",
-    "verify": "npm run check:agents && npm run typecheck && npm run lint && npm run test"
+    "verify": "npm run check:agents && npm run typecheck && npm run lint && npm run test",
+    "audit:stdio": "tsx src/audit-mcp/stdio.ts"
   },
   "dependencies": {
     "@babel/parser": "^8.1.8",
+    "@babel/types": "^8.1.8",
     "@modelcontextprotocol/client": "^2.6.0",
     "@modelcontextprotocol/server": "^2.6.0",
     "ignore": "^7.0.18",
