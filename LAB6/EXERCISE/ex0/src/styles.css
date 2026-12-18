@@ -1,0 +1,73 @@
+:root {
+    --ef-bg: #0f1115;
+    --ef-surface: #1a1d24;
+    --ef-border: #6b7280;
+    --ef-text: #f5f5f4;
+    --ef-muted: #d1d5db;
+    --ef-accent: #facc15;
+    --ef-danger: #fca5a5;
+    --ef-focus: #38bdf8;
+    color-scheme: dark;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    color: var(--ef-text);
+    background: var(--ef-bg);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+app-root { display: contents; }
+:focus-visible { outline: 3px solid var(--ef-focus); outline-offset: 2px; }
+
+button {
+    font: inherit;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--ef-border);
+    background: var(--ef-surface);
+    color: var(--ef-text);
+    cursor: pointer;
+}
+button[type="submit"] { background: var(--ef-accent); color: #111; border-color: var(--ef-accent); font-weight: 600; }
+button:disabled { opacity: 0.6; cursor: progress; }
+.link-button { background: none; border: none; color: var(--ef-accent); text-decoration: underline; padding-inline: 0.25rem; }
+
+.app-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem clamp(1rem, 4vw, 2rem);
+    border-bottom: 1px solid var(--ef-border);
+}
+.app-header h1 { margin: 0; font-size: clamp(1.1rem, 3.5vw, 1.6rem); color: var(--ef-accent); overflow-wrap: anywhere; }
+.session { margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+main { padding: 1rem clamp(1rem, 4vw, 2rem); max-width: 42rem; margin-inline: auto; }
+
+.auth-dialog {
+    width: min(28rem, calc(100vw - 2rem));
+    border: 1px solid var(--ef-border);
+    border-radius: 0.75rem;
+    background: var(--ef-surface);
+    color: var(--ef-text);
+    padding: 1.25rem;
+}
+.auth-dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+.auth-dialog h2 { margin-top: 0; }
+.field { display: grid; gap: 0.25rem; margin: 0 0 0.75rem; }
+.field input {
+    font: inherit;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--ef-border);
+    background: var(--ef-bg);
+    color: var(--ef-text);
+}
+.field input[aria-invalid="true"] { border-color: var(--ef-danger); }
+.field-error, .form-error { color: var(--ef-danger); }
+.form-error:empty { display: none; }
+.dialog-actions { list-style: none; display: flex; gap: 0.5rem; padding: 0; margin: 0.5rem 0; }
+.switch-mode { color: var(--ef-muted); margin-bottom: 0; }

@@ -1,0 +1,31 @@
+import { defineConfig } from "@playwright/test";
+
+/**
+ * E2E in the installed Microsoft Edge against the Firebase Auth Emulator
+ * (127.0.0.1:9201, project demo-lab6). No real Firebase project or key is used.
+ */
+export default defineConfig({
+    testDir: "e2e",
+    reporter: "list",
+    workers: 1,
+    timeout: 60_000,
+    use: {
+        baseURL: "http://localhost:5201",
+        channel: "msedge",
+        viewport: { width: 375, height: 812 }
+    },
+    webServer: [
+        {
+            command: "npm run emulators",
+            url: "http://127.0.0.1:9201",
+            reuseExistingServer: true,
+            timeout: 180_000
+        },
+        {
+            command: "npm run dev:stack",
+            url: "http://localhost:5201",
+            reuseExistingServer: true,
+            timeout: 60_000
+        }
+    ]
+});
