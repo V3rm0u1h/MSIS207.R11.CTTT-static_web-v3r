@@ -116,3 +116,9 @@ export function summarizeRoles(yaml: string): Record<string, number> {
   for (const n of parseSnapshot(yaml)) if (INTERACTIVE.has(n.role) || ['banner', 'main', 'navigation', 'dialog', 'heading', 'article', 'region', 'form'].includes(n.role)) counts[n.role] = (counts[n.role] ?? 0) + 1;
   return counts;
 }
+
+/** ex0 shows a "Checking session…" status until Firebase auth resolves; only then do Sign in / Sign out exist. */
+export function authSettled(yaml: string): boolean {
+  if (/Checking session/.test(yaml)) return false;
+  return parseSnapshot(yaml).some((n) => n.role === 'button' && (n.name === 'Sign in' || n.name === 'Sign out'));
+}

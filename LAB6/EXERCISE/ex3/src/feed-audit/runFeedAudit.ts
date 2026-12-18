@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import * as z from 'zod/v4';
 import { EnvLeaksOutput, WcagOutput } from '../audit-mcp/createAuditServer.js';
-import { auditSnapshot, extractSnapshotYaml, findRef, summarizeRoles, type SnapshotFinding } from './snapshotAudit.js';
+import { auditSnapshot, authSettled, extractSnapshotYaml, findRef, summarizeRoles, type SnapshotFinding } from './snapshotAudit.js';
 
 const pkgRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -99,6 +99,11 @@ export async function runFeedAudit(input: Partial<FeedAuditConfig> = {}): Promis
   const walkFeed = async (): Promise<{ errors: number; warnings: number }> => {
     await call('browser_navigate', { url: cfg.feedUrl });
     await call('browser_wait_for', { text: 'Audit Poster', time: 20 });
+    // The feed can render before Firebase auth resolves (slow CI runners): poll until it settles.
+    for (let attempt = 0; !authSettled(extractSnapshotYaml(await call('browser_snapshot', {}))); attempt += 1) {
+      if (attempt >= 30) throw new TypeError('ex0 auth state did not settle within 30 s ("Checking session…" still shown)');
+      await call('browser_wait_for', { time: 1 });
+    }
     const signedOut = await capture('1. signed out: feed + stories');
 
     await call('browser_click', { target: findRef(signedOut, 'button', 'Sign in'), element: 'Sign in button' });

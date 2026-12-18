@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditSnapshot, extractSnapshotYaml, findRef, parseSnapshot } from './snapshotAudit.js';
+import { auditSnapshot, authSettled, extractSnapshotYaml, findRef, parseSnapshot } from './snapshotAudit.js';
 
 const GOOD = `- banner [ref=e2]:
   - heading "#JUSTICEFORHIMASSTANVUU" [level=1] [ref=e3]
@@ -54,5 +54,27 @@ describe('snapshot audit', () => {
     expect(findRef(yaml, 'button', 'Sign in')).toBe('e5');
     expect(findRef(yaml, 'button', /^Like /)).toBe('e9');
     expect(() => findRef(yaml, 'button', 'Nope')).toThrow(TypeError);
+  });
+});
+
+describe('auth settle (CI race regression)', () => {
+  // Captured shape of ex0 while Firebase auth is still resolving: the CI run on
+  // 255b5fe snapshotted this state and failed with "No button named Sign in".
+  const LOADING = `- banner [ref=e3]:
+  - heading "#JUSTICEFORHIMASSTANVUU" [level=1] [ref=e4]
+  - navigation "Account" [ref=e5]:
+    - status [ref=e6]: Checking session…
+- main [ref=e7]:
+  - article "Audit Poster" [ref=e8]
+`;
+
+  it('a loading snapshot is not settled and has no Sign in ref yet', () => {
+    expect(authSettled(LOADING)).toBe(false);
+    expect(() => findRef(LOADING, 'button', 'Sign in')).toThrow(TypeError);
+  });
+
+  it('signed-out and signed-in snapshots are settled', () => {
+    expect(authSettled(GOOD)).toBe(true);
+    expect(authSettled('- navigation "Account":\n  - button "Sign out" [ref=e9]')).toBe(true);
   });
 });

@@ -59,3 +59,16 @@ Commits: `feat(lab6-ex3): AGENTS.md contract and CI verification gates (3.1)`, `
 2. **Faulty AI output.** `open(p, 'w', newline='').write(s)` with the platform default encoding (cp1252) raised `UnicodeEncodeError: 'charmap' codec can't encode character '\u2192'` *after* `open(..., 'w')` had already truncated the file. `git diff --stat` showed `README.md | 28 ----`, a 0-byte README.
 3. **Root cause.** The model assumed UTF-8 is the default everywhere. On this Windows machine Python's default is cp1252, and the file opens for writing (truncating it) before encoding fails.
 4. **Verified fix.** I restored the file from Git (`git checkout -- README.md`) and redid the edit with `encoding='utf8'` / `PYTHONUTF8=1`. Then I grepped every ex2/ex3 source and doc for mojibake (`â€`, `Ã`): no matches, and `→` is intact in `ex2/src/agent/report.ts`. No broken file was committed.
+
+## Case 6: Race that only the CI runner exposed (auth not settled)
+
+1. **Prompt issued.** Exercise 3.1, "Playwright E2E Suite: automated headless browser verification across core application user flows", which runs in GitHub Actions.
+2. **Faulty AI output.**
+   ```ts
+   await call('browser_wait_for', { text: 'Audit Poster', time: 20 });
+   const signedOut = await capture('1. signed out: feed + stories');
+   await call('browser_click', { target: findRef(signedOut, 'button', 'Sign in'), ... });
+   ```
+   It passed locally 3 times. GitHub Actions run 50256624831 (commit 255b5fe, job `e2e`) failed with `TypeError: No button named Sign in in the snapshot` at `snapshotAudit.ts:110`.
+3. **Root cause.** The model waited for the wrong signal. The seeded post arrives from the API and can render while ex0 still shows `<p role="status">Checking session…</p>`. The Sign in button only exists once Firebase auth resolves, and on the slower runner the snapshot landed in that window. The local machine always resolved auth first, so the race stayed hidden. The CI gate exists for exactly this kind of failure.
+4. **Verified fix.** New `authSettled(yaml)` in `snapshotAudit.ts`: false while "Checking session…" is shown, true once Sign in or Sign out exists. The runner polls `browser_snapshot` until it settles, waiting at most 30 s and then failing with a clear message. Regression tests in `snapshotAudit.test.ts › auth settle (CI race regression)` use the captured loading shape and assert that `findRef('Sign in')` throws on it. Local results: `npx playwright test` 2 passed, vitest 33 passed. The workflow actions were also bumped to their current majors (checkout v7, setup-node v7, setup-java v6, upload-artifact v7) after the Node 20 deprecation annotations on the same run (commit `fix(lab6-ex3): wait for ex0 auth to settle …`, then the CI result).
