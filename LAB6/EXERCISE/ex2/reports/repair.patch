@@ -1,0 +1,5 @@
+--- a/fixtures/site/index.html
++++ b/fixtures/site/index.html
+@@ -17,1 +17,1 @@
+-          <div class="like" onclick="like(1)">Like</div>
++          <button type="button" class="like" onclick="like(1)">Like</button>

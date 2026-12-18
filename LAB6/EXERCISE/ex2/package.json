@@ -8,7 +8,9 @@
     "start:stdio": "tsx src/stdio.ts",
     "start:http": "tsx src/http.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "agent:qa": "tsx src/agent/cli.ts",
+    "test:unit": "vitest run --exclude \"**/*.int.test.ts\""
   },
   "engines": {
     "node": ">=22"

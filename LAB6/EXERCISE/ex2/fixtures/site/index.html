@@ -22,6 +22,8 @@
       function like(id) {
         document.getElementById('status').textContent = 'Liked ' + id;
       }
+      // planted network defect: the feed endpoint does not exist (404)
+      fetch('/feed.json').catch(function () {});
     </script>
     <p id="status" role="status"></p>
   </body>

@@ -36,9 +36,9 @@ describe('Playwright MCP (real @playwright/mcp, installed Edge, headless)', () =
     expect(run.approvals).toEqual([]);
     expect(run.toolCalls).toEqual(['browser_navigate', 'browser_snapshot']);
     const snapshot = run.text;
-    expect(snapshot).toContain('heading \\"Evidence feed\\" [level=1]');
+    expect(snapshot).toContain('heading "Evidence feed" [level=1]');
     expect(snapshot).toMatch(/generic[^\n]*Like/);
-    expect(snapshot).not.toMatch(/button \\"Like\\"/);
+    expect(snapshot).not.toMatch(/button "Like"/);
   }, 60_000);
 
   it('auto-denies navigation away from loopback without asking the human', async () => {

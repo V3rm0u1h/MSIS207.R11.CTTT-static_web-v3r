@@ -27,10 +27,20 @@ function collectToolOutputs(prompt: unknown): string[] {
   for (const message of prompt as Array<{ role: string; content: unknown }>) {
     if (message.role !== 'tool' || !Array.isArray(message.content)) continue;
     for (const part of message.content as Array<{ type: string; output?: unknown }>) {
-      if (part.type === 'tool-result') out.push(JSON.stringify(part.output));
+      if (part.type === 'tool-result') out.push(modelOutputText(part.output));
     }
   }
   return out;
+}
+
+/** Tool output as the model sees it ({ type: 'content' | 'text' | 'json' | ... }) -> plain text. */
+function modelOutputText(output: unknown): string {
+  const o = output as { type?: string; value?: unknown };
+  if (o?.type === 'content' && Array.isArray(o.value)) {
+    return (o.value as Array<{ type: string; text?: string }>).map((v) => v.text ?? `[${v.type}]`).join('\n');
+  }
+  if (typeof o?.value === 'string') return o.value;
+  return JSON.stringify(o?.value ?? output);
 }
 
 export function scriptedModel(script: ScriptStep[], options: { repeatLast?: boolean } = {}) {

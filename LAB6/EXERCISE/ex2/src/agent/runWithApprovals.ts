@@ -16,6 +16,8 @@ export interface QaRunResult {
   rounds: number;
   approvals: Array<ApprovalRequest & { approved: boolean }>;
   toolCalls: string[];
+  /** Raw tool outputs in call order: the evidence for the human reviewer. */
+  toolResults: Array<{ toolName: string; output: string }>;
 }
 
 /** One user turn may need a few approval round-trips; cap them so the total stays bounded. */
@@ -29,6 +31,7 @@ export async function runWithApprovals(
   const messages: ModelMessage[] = [{ role: 'user', content: prompt }];
   const approvals: QaRunResult['approvals'] = [];
   const toolCalls: string[] = [];
+  const toolResults: QaRunResult['toolResults'] = [];
   let totalSteps = 0;
   let text = '';
 
@@ -36,14 +39,17 @@ export async function runWithApprovals(
     const result = await agent.generate({ messages });
     totalSteps += result.steps.length;
     text = result.text;
-    for (const step of result.steps) for (const call of step.toolCalls) toolCalls.push(call.toolName);
+    for (const step of result.steps) {
+      for (const call of step.toolCalls) toolCalls.push(call.toolName);
+      for (const r of step.toolResults) toolResults.push({ toolName: r.toolName, output: outputText(r.output) });
+    }
     messages.push(...result.responseMessages);
 
     const pending = result.content.filter(
       (part): part is Extract<typeof part, { type: 'tool-approval-request' }> =>
         part.type === 'tool-approval-request' && !part.isAutomatic,
     );
-    if (pending.length === 0) return { text, totalSteps, rounds: round, approvals, toolCalls };
+    if (pending.length === 0) return { text, totalSteps, rounds: round, approvals, toolCalls, toolResults };
 
     const responses: ToolApprovalResponse[] = [];
     for (const part of pending) {
@@ -59,5 +65,15 @@ export async function runWithApprovals(
     }
     messages.push({ role: 'tool', content: responses });
   }
-  return { text, totalSteps, rounds: MAX_APPROVAL_ROUNDS, approvals, toolCalls };
+  return { text, totalSteps, rounds: MAX_APPROVAL_ROUNDS, approvals, toolCalls, toolResults };
+}
+
+/** MCP tool output -> plain text (joins the text blocks of a CallToolResult). */
+export function outputText(output: unknown): string {
+  if (typeof output === 'object' && output !== null && Array.isArray((output as { content?: unknown }).content)) {
+    return (output as { content: Array<{ type: string; text?: string }> }).content
+      .map((c) => (c.type === 'text' ? (c.text ?? '') : `[${c.type}]`))
+      .join('\n');
+  }
+  return typeof output === 'string' ? output : JSON.stringify(output);
 }

@@ -32,6 +32,13 @@ export function connectWebDevTools(workspaceRoot: string): Promise<McpConnection
   });
 }
 
+/** Our 2.1 server over Streamable HTTP (loopback). Redirects are refused. */
+export async function connectWebDevToolsHttp(url: string): Promise<McpConnection> {
+  const client = await createMCPClient({ transport: { type: 'http', url, redirect: 'error' } });
+  const tools = (await client.tools()) as ToolSet;
+  return { name: 'lab6-webdev-tools(http)', client, tools, close: () => client.close() };
+}
+
 export interface BrowserMcpOptions {
   /** Playwright channel: 'msedge' or 'chrome' use the installed browser (no download). */
   browser?: 'msedge' | 'chrome' | 'chromium';

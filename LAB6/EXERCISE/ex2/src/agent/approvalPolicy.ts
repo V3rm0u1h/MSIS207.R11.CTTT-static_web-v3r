@@ -33,6 +33,7 @@ export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'performance_stop_trace',
   'performance_analyze_insight',
   'list_pages',
+  'lighthouse_audit',
 ]);
 
 /** Tools that write to disk; always a human decision. */

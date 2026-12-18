@@ -78,7 +78,7 @@ describe('human-in-the-loop gate on apply_patch (real MCP server over stdio)', (
 
     const approved = await runWithApprovals(createQaAgent({ model: script(), tools: mcp.tools }), 'fix it', async () => true);
     expect(approved.approvals).toEqual([expect.objectContaining({ toolName: 'apply_patch', approved: true })]);
-    expect(approved.text).toMatch(/applied\\"?:true/);
+    expect(approved.text).toContain('"applied":true');
     const html = await readFile(path.join(ws.root, 'index.html'), 'utf8');
     expect(html).toContain('<button type="button" class="like"');
     const lint = await mcp.client.callTool({ name: 'lint_semantic_markup', arguments: { path: 'index.html' } });

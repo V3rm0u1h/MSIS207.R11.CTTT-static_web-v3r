@@ -113,6 +113,24 @@ describe('error frame protocol (isError, never a crash)', () => {
 });
 
 describe('apply_patch', () => {
+  it('matches an LF multi-line search against a CRLF file and keeps CRLF', async () => {
+    const { writeFile } = await import('node:fs/promises');
+    await writeFile(path.join(ws.root, 'crlf.html'), '<main>\r\n  <div onclick="x()">Go</div>\r\n</main>\r\n');
+    const result = await conn.client.callTool({
+      name: 'apply_patch',
+      arguments: {
+        path: 'crlf.html',
+        search: '<main>\n  <div onclick="x()">Go</div>',
+        replace: '<main>\n  <button type="button" onclick="x()">Go</button>',
+        reason: 'crlf test',
+      },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(await readFile(path.join(ws.root, 'crlf.html'), 'utf8')).toBe(
+      '<main>\r\n  <button type="button" onclick="x()">Go</button>\r\n</main>\r\n',
+    );
+  });
+
   it('replaces a unique snippet and the lint finding disappears', async () => {
     const result = await conn.client.callTool({
       name: 'apply_patch',

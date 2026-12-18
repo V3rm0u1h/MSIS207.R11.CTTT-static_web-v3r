@@ -55,3 +55,37 @@ npm test            # vitest: in-memory, stdio frame purity, HTTP 403/127.0.0.1
 - `runWithApprovals` → returns the `tool-approval-request`s to a human callback, sends back a `tool-approval-response`, and stops after 3 rounds.
 - MCP clients (`@ai-sdk/mcp`, stdio): our 2.1 server, `@playwright/mcp` (installed Edge, `--headless --isolated --image-responses omit`), and `chrome-devtools-mcp`.
 - No API key is needed in tests. `scriptedModel` (built on `MockLanguageModelV4`) replays a fixed plan against the **real** MCP servers.
+
+### Self-healing run (Playwright MCP + Chrome DevTools MCP)
+
+```bash
+npm run agent:qa              # asks y/N in the terminal before apply_patch
+npm run agent:qa -- --approve # non-interactive demo (--deny to refuse)
+npm run agent:qa -- --no-devtools
+```
+
+The CLI copies `fixtures/site` to a temp dir and serves it on 127.0.0.1. It starts the 2.1 server over **Streamable HTTP**, connects Playwright MCP and Chrome DevTools MCP, then runs the bounded agent and writes:
+
+- `reports/qa-report.md`: a11y-tree lines before and after the repair, lint findings, LCP/CLS from the DevTools trace, failed requests from the network waterfall, console errors, approvals, and the diff
+- `reports/repair.patch`: the targeted repair, for human review. The committed fixture is never edited.
+
+The committed fixture has two planted defects: a clickable `<div>` (a11y) and a `fetch('/feed.json')` that returns 404 (network + console).
+
+Model selection:
+
+| `--model` | when | notes |
+|---|---|---|
+| `scripted` (default without a key) | CI, offline | `MockLanguageModelV4` replays the fixed plan in `selfHeal.ts` against the real MCP servers |
+| `gemini` (default when `GOOGLE_GENERATIVE_AI_API_KEY` is set) | live | `@ai-sdk/google`, `GEMINI_MODEL` (default `gemini-flash-latest`). **Not run here: no API key in this environment.** |
+
+The slides mention `@google/genai`, which offers `mcpToTool()`. Its type signature takes a `Client` from the legacy `@modelcontextprotocol/sdk` v1, which 2.1 forbids. So Gemini is driven through `@ai-sdk/google`, and our server is reached through the AI SDK's Streamable HTTP MCP client (`transport: { type: 'http', redirect: 'error' }`).
+
+### Test matrix (`npm test`, 41 tests)
+
+- `server.test.ts`: schemas, structuredContent mirrored in text, isError paths, CRLF-safe patch
+- `stdio.test.ts`: raw stdout frame purity, v2 Client over stdio
+- `http.test.ts`: 127.0.0.1 bind, 403 Origin matrix, HTTP client
+- `approvalPolicy.test.ts`, `qaAgent.test.ts`: 20-step cap, approval request/deny/approve against the real server
+- `playwright.int.test.ts`: live `browser_snapshot` in headless Edge
+- `selfHeal.int.test.ts`: full loop with Playwright + DevTools MCP (deny and approve paths)
+- `report.test.ts`: duplicate tool names rejected, DevTools pageId parsing, diff, Markdown fence escape

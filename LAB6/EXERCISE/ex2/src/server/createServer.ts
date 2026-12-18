@@ -144,6 +144,11 @@ export function createWebDevServer({ workspaceRoot, logger }: ServerOptions): Mc
     async ({ path, search, replace, reason }) =>
       guard(log, 'apply_patch', async () => {
         const { absolute, text } = await ws.read(path);
+        // Models send LF; Windows checkouts are often CRLF. Match the file's line endings.
+        if (text.includes('\r\n') && !search.includes('\r\n')) {
+          search = search.replace(/\n/g, '\r\n');
+          replace = replace.replace(/\n/g, '\r\n');
+        }
         const first = text.indexOf(search);
         if (first === -1) throw new ToolFailure('PATCH_NO_MATCH', `search text not found in ${path}`);
         if (text.indexOf(search, first + search.length) !== -1) {
