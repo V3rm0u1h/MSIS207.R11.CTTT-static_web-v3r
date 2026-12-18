@@ -13,8 +13,10 @@
     "test": "vitest run",
     "check:agents": "tsx scripts/check-agents-md.ts",
     "check:regression": "tsx scripts/require-regression-test.ts",
-    "verify": "npm run check:agents && npm run typecheck && npm run lint && npm run test",
-    "audit:stdio": "tsx src/audit-mcp/stdio.ts"
+    "verify": "npm run check:agents && npm run typecheck && npm run lint && npm run test && npm run test:e2e",
+    "audit:stdio": "tsx src/audit-mcp/stdio.ts",
+    "test:e2e": "playwright test",
+    "audit:feed": "tsx src/feed-audit/cli.ts"
   },
   "dependencies": {
     "@babel/parser": "^8.1.8",

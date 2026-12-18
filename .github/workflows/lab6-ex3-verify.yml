@@ -51,3 +51,38 @@ jobs:
         env:
           BASE_REF: origin/${{ github.base_ref }}
         run: npm run check:regression
+
+  e2e:
+    # 4. Playwright E2E: Playwright MCP snapshot audit of the Sprint 1 feed (ex0)
+    # on its local stack (Auth Emulator needs Java; Mongo is in-memory).
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AUDIT_BROWSER: chrome # preinstalled on ubuntu runners; no browser download
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            LAB6/EXERCISE/ex3/package-lock.json
+            LAB6/EXERCISE/ex0/package-lock.json
+            LAB6/EXERCISE/ex0/server/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Install the audit target (ex0) read-only
+        run: npm ci --prefix ../ex0 && npm ci --prefix ../ex0/server
+      - name: Playwright E2E suite
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sprint1-feed-audit
+          path: LAB6/EXERCISE/ex3/reports/sprint1-feed-audit.md
+          if-no-files-found: ignore

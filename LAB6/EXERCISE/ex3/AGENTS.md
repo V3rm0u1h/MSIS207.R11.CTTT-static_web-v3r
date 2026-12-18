@@ -18,6 +18,8 @@ npm run typecheck         # tsc --noEmit, strict, zero errors
 npm run lint              # ESLint flat config, --max-warnings=0
 npm run test              # Vitest unit + regression tests
 npm run check:regression  # source change without a test change fails (BASE_REF=origin/main)
+npm run test:e2e          # Playwright E2E: boots ex0's local stack, Playwright MCP snapshot audit
+npm run audit:feed        # same audit against an already running ex0 stack, writes reports/
 ```
 
 ## Code style
@@ -37,7 +39,7 @@ npm run check:regression  # source change without a test change fails (BASE_REF=
 ## Boundaries
 
 - **Always:** run `npm run verify` before committing; add a failing bug-reproduction test before fixing a bug.
-- **Ask first:** adding a dependency, changing `.github/workflows/lab6-ex3-verify.yml`, touching any folder outside `LAB6/EXERCISE/ex3`.
+- **Ask first:** adding a dependency, changing `.github/workflows/lab6-ex3-verify.yml`, touching any folder outside `LAB6/EXERCISE/ex3`, or starting long-running stacks on ports 5201/4201/6201/9201 (shared with ex0's own e2e).
 - **Never:** edit `LAB2`–`LAB5`, `LAB6/EXERCISE/ex0`–`ex2` (they are audit targets: read, never write); commit `.env`, keys or tokens; weaken a lint rule or delete a test to make a gate pass; run `git push --force`.
 
 ## Security

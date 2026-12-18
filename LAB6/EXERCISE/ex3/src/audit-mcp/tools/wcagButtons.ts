@@ -169,8 +169,9 @@ function auditHtml(file: string, source: string, out: WcagFinding[]): number {
         const named = ['aria-label', 'aria-labelledby', 'title'].some((k) => (hAttr(node, k) ?? '').trim() !== '');
         if (!named && !htmlHasName(node)) push('button-missing-accessible-name', 'Button has no text, aria-label, aria-labelledby or title.');
       }
-      if (tag === 'input' && ['button', 'submit', 'reset'].includes(hAttr(node, 'type') ?? '') && (hAttr(node, 'value') ?? '').trim() === '' && !(hAttr(node, 'aria-label') ?? '').trim()) {
-        push('button-missing-accessible-name', `<input type="${hAttr(node, 'type') ?? ''}"> has no value or aria-label.`);
+      // type=submit/reset get a browser default name ("Submit"/"Reset"); only type=button has none.
+      if (tag === 'input' && hAttr(node, 'type') === 'button' && (hAttr(node, 'value') ?? '').trim() === '' && !(hAttr(node, 'aria-label') ?? '').trim()) {
+        push('button-missing-accessible-name', '<input type="button"> has no value or aria-label.');
       }
       const onclick = hAttr(node, 'onclick') !== undefined;
       if (onclick && NON_INTERACTIVE.has(tag)) push('clickable-non-interactive', `<${tag} onclick> is not focusable and has no role. Use <button type="button">.`);

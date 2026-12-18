@@ -20,6 +20,19 @@ describe('audit_wcag_buttons core', () => {
     expect(report.findings[2]?.wcag).toContain('2.1.1');
   });
 
+  it('regression: <input type="submit"> without value is not flagged (browser default name "Submit")', async () => {
+    const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+    const os = await import('node:os');
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'lab6-ex3-submit-'));
+    try {
+      await writeFile(path.join(dir, 'f.html'), '<form><input type="submit"><input type="reset"><input type="button"></form>');
+      const report = await auditWcagButtons(dir, dir);
+      expect(report.findings.map((f) => `${f.line}:${f.column}:${f.rule}`)).toEqual(['1:48:button-missing-accessible-name']);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it('accessible buttons (text, aria-label, dynamic label) pass', async () => {
     const report = await auditWcagButtons(fixtures, path.join(fixtures, 'clean'));
     expect(report).toMatchObject({ passed: true, filesScanned: 1, buttonsFound: 3, findings: [] });
