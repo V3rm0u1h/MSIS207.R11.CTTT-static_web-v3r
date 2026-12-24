@@ -11,6 +11,7 @@
     "start:stdio": "tsx src/stdio.ts",
     "start:http": "tsx src/http.ts",
     "agent:qa": "tsx src/agent/cli.ts",
+    "qa:snapshot": "tsx src/qaSnapshot.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

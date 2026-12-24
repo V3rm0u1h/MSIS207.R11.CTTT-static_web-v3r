@@ -27,6 +27,8 @@ export type SecretRule =
   | 'bearer-token-literal'
   | 'secret-in-client-env'
   | 'secret-logged'
+  // config files (JSON / YAML / TOML / INI)
+  | 'config-hardcoded-secret'
   // .env exposure
   | 'env-file-tracked'
   | 'env-file-not-gitignored'
@@ -54,6 +56,8 @@ export interface SecretScanReport {
 
 const TEXT_EXT = /\.(?:[cm]?[jt]sx?|json|ya?ml|toml|ini|html?|vue|svelte|md|txt|sh|py|cfg|conf|properties)$/i;
 const CODE_EXT = /\.(?:[cm]?[jt]sx?)$/i;
+const CONFIG_EXT = /\.(?:json|ya?ml|toml|ini|cfg|conf|properties)$/i;
+const LOCKFILE = /^(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|composer\.lock)$/i;
 const ENV_NAME = /^\.env(?:\..+)?$/;
 const ENV_TEMPLATE = /^\.env\.(?:example|sample|template|dist)$/i;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'coverage', '.next', 'test-results', 'playwright-report', '.a11y-patches']);
@@ -77,6 +81,12 @@ const PLACEHOLDER = /^(?:demo|local|test|example|sample|dummy|fake|placeholder|c
 
 export const redact = (value: string): string => `${value.slice(0, 4)}${'*'.repeat(Math.max(4, Math.min(12, value.length - 4)))}`;
 export const isPlaceholder = (value: string): boolean => value.trim() === '' || PLACEHOLDER.test(value.trim());
+/**
+ * kebab/snake enum words ('not-applicable', 'user-approval', 'read_only') are
+ * identifiers, not credentials: a secret-named key such as scan_env_secrets
+ * mapped to a policy value must not be reported as a leak.
+ */
+export const isEnumWord = (value: string): boolean => /^[a-z]+(?:[-_][a-z]+)+$/.test(value);
 const lineAt = (text: string, index: number): number => text.slice(0, index).split('\n').length;
 
 /** Regex pass: provider token shapes anywhere in the text, comments included. */
@@ -102,6 +112,21 @@ export function scanEnvText(file: string, text: string): SecretFinding[] {
     if (PUBLIC_ENV.test(key)) {
       out.push({ severity: 'high', rule: 'secret-in-client-env', source: 'regex', file, line: i + 1, preview: redact(value), message: `${key} is a secret with a browser-exposed prefix; bundlers inline it into client code` });
     }
+  });
+  return out;
+}
+
+/** Config files: a secret-named key assigned a literal value ("clientSecret": "...", password: ..., api_key = ...). */
+export function scanConfigText(file: string, text: string): SecretFinding[] {
+  const out: SecretFinding[] = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const m = /^\s*(?:-\s+)?["']?([A-Za-z_][\w.-]*)["']?\s*[:=]\s*["']?([^"'\s,#]{8,})["']?\s*,?\s*(?:#.*)?$/.exec(raw);
+    if (!m) return;
+    const key = m[1] ?? '';
+    const value = m[2] ?? '';
+    const leaf = key.split('.').at(-1) ?? key;
+    if (!SECRET_NAME.test(leaf) || isPlaceholder(value) || isEnumWord(value) || /^(?:true|false|null|\d+)$/i.test(value) || /^(?:\$\{|%\(|\{\{|env\()/i.test(value)) return;
+    out.push({ severity: 'high', rule: 'config-hardcoded-secret', source: 'regex', file, line: i + 1, preview: redact(value), message: `${key} holds a literal credential in a config file; load it from the environment or a secret manager` });
   });
   return out;
 }
@@ -178,7 +203,7 @@ export function scanCodeAst(file: string, code: string): SecretFinding[] | null 
   const line = (n: AstNode) => n.loc?.start.line ?? 1;
   const hardcoded = (name: string | null, valueNode: unknown, at: AstNode) => {
     const value = staticString(valueNode);
-    if (name === null || value === null || !SECRET_NAME.test(name) || value.length < 12 || /\s/.test(value) || isPlaceholder(value)) return;
+    if (name === null || value === null || !SECRET_NAME.test(name) || value.length < 12 || /\s/.test(value) || isPlaceholder(value) || isEnumWord(value)) return;
     out.push({ severity: 'high', rule: 'hardcoded-secret', source: 'ast', file, line: line(at), preview: redact(value), message: `"${name}" is assigned a hardcoded secret; read it from server-side environment instead` });
   };
 
@@ -288,6 +313,7 @@ export async function scanEnvSecrets(ws: Workspace, relativePath = '.'): Promise
     scanned += 1;
     findings.push(...scanTextTokens(rel, text));
     if (isEnv && !ENV_TEMPLATE.test(base)) findings.push(...scanEnvText(rel, text));
+    if (CONFIG_EXT.test(base) && !LOCKFILE.test(base)) findings.push(...scanConfigText(rel, text));
     if (CODE_EXT.test(base)) {
       const ast = scanCodeAst(rel, text);
       if (ast !== null) {

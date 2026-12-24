@@ -12,7 +12,7 @@ export const exec = promisify(execFile);
 
 /** Copy of the fixture site in a temp dir, so mutating tools never touch committed fixtures. */
 export async function tempWorkspace(source = DEFAULT_WORKSPACE): Promise<{ root: string; dispose: () => Promise<void> }> {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'lab6-hw2-'));
+  const root = await mkdtemp(path.join(os.tmpdir(), 'lab6-hw5-'));
   await cp(source, root, { recursive: true });
   return { root, dispose: () => rm(root, { recursive: true, force: true }) };
 }
@@ -31,7 +31,7 @@ export const FAKE = {
 
 /** A workspace with one planted leak per rule, as a git repository with one tracked .env. */
 export async function plantedWorkspace(): Promise<{ root: string; dispose: () => Promise<void> }> {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'lab6-hw2-leaky-'));
+  const root = await mkdtemp(path.join(os.tmpdir(), 'lab6-hw5-leaky-'));
   const put = async (rel: string, text: string) => {
     await mkdir(path.dirname(path.join(root, rel)), { recursive: true });
     await writeFile(path.join(root, rel), text);
@@ -49,6 +49,8 @@ export async function plantedWorkspace(): Promise<{ root: string; dispose: () =>
     `export { apiKey, token };`,
   ].join('\n'));
   await put('scripts/deploy.sh', `export GH_TOKEN=${FAKE.github}\n`);
+  await put('config/app.json', `{\n  "name": "demo",\n  "oauth": {\n    "clientSecret": "${FAKE.hardcoded}",\n    "clientId": "public-client-id"\n  }\n}\n`);
+  await put('config/db.yml', `database:\n  password: changeme\n  token_ttl: 3600\n  api_key: \${DB_API_KEY}\n`);
   await put('.env', `API_SECRET=${FAKE.hardcoded}\n`);
   await put('.env.local', `DB_PASSWORD=${FAKE.hardcoded}\n`);
   await put('.env.production', `VITE_PAYMENT_SECRET=${FAKE.hardcoded}\n`);
@@ -62,7 +64,7 @@ export async function connectInMemory(options: Partial<ServerOptions> & { worksp
   const server = createQaServer({ auditBaseUrl: 'http://127.0.0.1:9', logger: silentLogger, ...options });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
-  const client = new Client({ name: 'hw2-test', version: '1.0.0' });
+  const client = new Client({ name: 'hw5-test', version: '1.0.0' });
   await client.connect(clientSide);
   return { client, close: async () => { await client.close(); await server.close(); } };
 }

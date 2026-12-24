@@ -1,9 +1,10 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PROJECT_ROOT } from '../config.js';
 import { Workspace } from '../server/workspace.js';
 import { FAKE, plantedWorkspace, tempWorkspace } from '../test/helpers.js';
-import { scanCodeAst, scanEnvSecrets, scanTextTokens, type SecretScanReport } from './scanEnvSecrets.js';
+import { scanCodeAst, scanConfigText, scanEnvSecrets, scanTextTokens, type SecretScanReport } from './scanEnvSecrets.js';
 
 async function snapshot(root: string): Promise<string[]> {
   const out: string[] = [];
@@ -43,6 +44,12 @@ describe('scan_env_secrets on a planted workspace', () => {
     expect(client.every((f) => f.source === 'ast')).toBe(true);
   });
 
+  it('config pass: a literal credential under a secret-named key in JSON; placeholders, numbers and ${VAR} refs in YAML are ignored', () => {
+    const config = report.findings.filter((f) => f.file.startsWith('config/'));
+    expect(config.map((f) => `${f.file}:${f.rule}@${f.line}`)).toEqual(['config/app.json:config-hardcoded-secret@4']);
+    expect(config[0]?.preview).toMatch(/^s3cr\*+$/);
+  });
+
   it('ignores env reads, placeholders and public config (no false positives)', () => {
     const lines = report.findings.filter((f) => f.file === 'src/client.ts').map((f) => f.line);
     for (const clean of [2, 3, 6]) expect(lines).not.toContain(clean);
@@ -73,6 +80,18 @@ describe('scan_env_secrets on a planted workspace', () => {
 });
 
 describe('scan_env_secrets units', () => {
+  it('policy maps keyed by secret-named tools are not leaks (kebab/snake enum values), real values still are', () => {
+    const code = `export const TOOL_APPROVAL = { scan_env_secrets: 'not-applicable', rotate_api_token: 'user-approval' };\nconst apiSecret = 'Zq8-not-applicable-x';\n`;
+    expect(scanCodeAst('a.ts', code)?.map((f) => `${f.rule}@${f.line}`)).toEqual(['hardcoded-secret@2']);
+    const json = ['{', '  "client_secret": "user-approval",', '  "apiToken": "Tk_93xLq0P2mWv8"', '}'].join('\n');
+    expect(scanConfigText('c.json', json).map((f) => `${f.rule}@${f.line}`)).toEqual(['config-hardcoded-secret@3']);
+  });
+
+  it('this project itself scans clean (the scanner does not flag its own approval policy)', async () => {
+    const report = await scanEnvSecrets(new Workspace(PROJECT_ROOT), 'src');
+    expect(report.findings).toEqual([]);
+  });
+
   it('the fixture site is clean', async () => {
     const ws = await tempWorkspace();
     try {
