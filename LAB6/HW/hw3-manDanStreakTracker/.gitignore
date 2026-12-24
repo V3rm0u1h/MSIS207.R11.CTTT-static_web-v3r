@@ -1,0 +1,12 @@
+node_modules
+dist
+test-results
+playwright-report
+reports/lighthouse-*.json
+.a11y-patches
+firebase-debug.log
+.env
+.env.*
+!.env.stack
+!.env.static
+!.env.example
