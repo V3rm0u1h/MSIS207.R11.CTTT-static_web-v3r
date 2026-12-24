@@ -112,7 +112,20 @@ describe("Project rules", () => {
         expect(html).not.toMatch(/<div\b/);
     });
 
+    it("Rule 2 — strict typeguards: strict compiler, no any, no suppressed type errors", () => {
+        const tsconfig = readFileSync(join(ROOT, "tsconfig.json"), "utf8");
+        expect(tsconfig).toMatch(/"strict":\s*true/);
+        expect(tsconfig).toMatch(/"noUncheckedIndexedAccess":\s*true/);
+        expect(offenders(/\bas any\b|:\s*any\b|<any>|@ts-ignore|@ts-expect-error|@ts-nocheck/)).toEqual([]);
+    });
+
     it("Rule 3 — no innerHTML / dangerouslySetInnerHTML", () => {
         expect(offenders(/innerHTML|dangerouslySetInnerHTML|outerHTML|insertAdjacentHTML/)).toEqual([]);
+    });
+
+    it("Rule 4 — single-direction mounting: one createRoot, no imperative DOM insertion or portals", () => {
+        expect(offenders(/createRoot\(/)).toEqual([join("src", "main.tsx")]);
+        // (FormData/URLSearchParams .append is not DOM insertion, so it is not matched.)
+        expect(offenders(/\b(appendChild|insertBefore|replaceChildren|replaceWith|insertAdjacentElement)\(|document\.createElement\(|createPortal/)).toEqual([]);
     });
 });
