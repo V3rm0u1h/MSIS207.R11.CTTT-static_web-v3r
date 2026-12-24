@@ -119,6 +119,31 @@ Verification stack (no cloud accounts, no API key):
    - Mutation: removing the wrapper makes that test fail (1 failed, 7 passed).
    - The test diff was corrected to `@@ -3,6 +3,6 @@`. The end-to-end approved run now ends with `Patched src/ReactionCard.tsx (+1 -1).`
 
+## Failure 6: the Core Web Vitals E2E was flaky on GitHub's Linux runner
+
+1. **Prompt issued.** "GitHub Actions CI … headless Playwright E2E on every PR" and "Core Web Vitals (LCP, INP, CLS)".
+2. **Faulty AI output.** C2's `e2e/sentry.spec.ts` produced long interactions with `Emulation.setCPUThrottlingRate(6)` and flushed CLS/INP by navigating to `about:blank`. It passed 3/3 locally (Edge and Chrome). CI then failed twice:
+   - Run `51650852563` (`758ff72`): the only public output was `Process completed with exit code 1`. That led to commit `0516756`, which adds the `github` reporter and a log-tail annotation.
+   - Run `51654291889` (`43bc145`), with the new annotations:
+     ```
+     ✘ e2e/sentry.spec.ts:9:3 › … reports the pageload with LCP, CLS and INP … (17.3s)
+     Error: expect(received).toBe(expected)   Expected: true   Received: false
+     - Timeout 15000ms exceeded while waiting on the predicate
+     > 25 | await expect.poll(async () => has((await sentrySpans(request)).spans), { timeout: 15_000 }).toBe(true);
+     ✘ … (retry #1)
+     ```
+   Run `51652742515` (`0516756`) had passed in between.
+3. **Root cause.** The test depended on two things that vary with the machine:
+   - **The interaction duration.** A 6× slowdown of an already fast click does not reliably reach the 40 ms Event Timing threshold, so INP may never exist.
+   - **Delivery during an unload.** CLS and INP are sent on page hide. Navigating away means Sentry's request must survive the unload, and on the runner it sometimes did not.
+
+   An observability test must control its own inputs. This one inherited them from the CI machine.
+4. **Verified fix (C3 follow-up commit).**
+   - A test-only capture handler busy-waits 120 ms on each click, so every interaction is long on any machine.
+   - The page hide is signalled while the page stays alive (`visibilityState` = hidden, `visibilitychange`, `pagehide`), so the envelope is sent by a live page.
+   - The assertions are unchanged (LCP > 0, INP present with `interaction_type: click`, CLS < 0.1).
+   - Stability: 12/12 in Chrome and 8/8 in Edge with `--repeat-each`, plus the full suite 7/7. CI result: see the README's CI section.
+
 ---
 
 ## Smaller faults caught by tests during development
@@ -133,7 +158,7 @@ T1–T9 are test-harness faults: the test was wrong, not the product. T10–T11 
 | T4 | `hooks.test.tsx` | A `<StrictMode>` wrapper in `renderHook` does **not** replay effects, so the synchronous-disconnect mutation still passed 10/10. The test was vacuous. | `renderHook(…, { reactStrictMode: true })`. The log now reads `mount,unmount,mount`, and the mutation fails. |
 | T5 | `upload.spec.ts` | `request.postDataBuffer()` is `null` for a `File` body. | Assert on the bytes the CDN serves instead. |
 | T6 | `tracker.spec.ts` | The StrictMode dev double-fetch of `/api/v2/league` broke the "no refetch" count. | Assert no *additional* request after the result. |
-| T7 | `sentry.spec.ts` | INP was intermittently absent: interactions under 40 ms are not in Event Timing. | CDP `Emulation.setCPUThrottlingRate(6)`; stable 3/3. |
+| T7 | `sentry.spec.ts` | INP was intermittently absent: interactions under 40 ms are not in Event Timing. | First CDP CPU throttling (stable 3/3 locally, but not on CI: see Failure 6), then a deterministic 120 ms handler. |
 | T8 | `qaFlow.int.test.ts` | The hand-written diff had a wrong hunk header (see Failure 5). | `@@ -3,6 +3,6 @@`. |
 | T9 | `qaFlow.int.test.ts` | Asserted that no fake value appears in the scan output, but Heroku URLs are reported unredacted on purpose: they are an endpoint to remove, not a credential. | Assert the three credentials are redacted and the URL is reported. |
 | T10 | `workspace.ts` tests | A missing path outside the workspace returned `NOT_FOUND` before `OUTSIDE_WORKSPACE`, which leaks whether the path exists. | Lexical containment check before `realpath`. |
@@ -166,6 +191,6 @@ T1–T9 are test-harness faults: the test was wrong, not the product. T10–T11 
   - The presigned PUT did not bind `Content-Length`, so the 5 MB limit could be bypassed with a larger body. The signature now binds it, and the server reads the stored bytes to check the type.
 - **Sprint 3A.** `catch (err: any)` breaks strict typeguards. The `dir` argument was not confined to the workspace. `server.connect` gives no 2026-07-28 support (Failure 4).
 - **Sprint 3B.** The model id `anthropic/claude-3-5-sonnet-20241022` is a retired gateway id; the CLI defaults to `claude-opus-5-6`. AGENTS.md "at the repository root" conflicts with the rule against changing shared root files. It is placed at the project root, with a note.
-- **HW3 CI, first run.** Run `51650852563` (commit `758ff72`): `verify` passed (tsc, ESLint, Vitest, Lighthouse), but `e2e` failed. The job log needs repository access, and the only public annotation was `Process completed with exit code 1`. The same suite passed locally under CI settings (`CI=true E2E_BROWSER=chrome`, 7/7). Commit `0516756` added Playwright's `github` reporter and a log-tail annotation so that any later failure is readable from the public check-run API. That run (`51652742515`) passed 7/7 with no retries or flaky marks. The cause of the first failure is **not known** and is not claimed as a fix.
+- **HW3 CI: the Web Vitals E2E was flaky on the Linux runner.** See Failure 6 above.
 - **HW3 CI.** The workflow file must live at the repository root (`.github/workflows/ci.yml`) for GitHub to run it, which is the one root-level addition. It runs only inside this project's folder.
 - **Live URL.** Not claimed. The static build and Pages command are documented in the README; publishing needs the owner's accounts.

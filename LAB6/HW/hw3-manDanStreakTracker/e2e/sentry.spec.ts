@@ -9,16 +9,28 @@ test.describe('Sentry RUM (@sentry/react browserTracingIntegration)', () => {
   test('reports the pageload with LCP, CLS and INP; CLS stays under the 0.1 "good" threshold', async ({ page, request }) => {
     await page.goto('/');
     await expect(page.getByRole('table')).toBeVisible();
-    // A low-end phone on matchday: 6x CPU slowdown makes the interactions long
-    // enough (>= 40 ms) for the Event Timing API that INP is built on.
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    // A low-end phone on matchday: each click blocks the main thread for 120 ms
+    // (test-only handler), so every interaction clears the 40 ms Event Timing
+    // threshold that INP is built on, whatever the speed of the CI machine.
+    await page.evaluate(() => {
+      document.addEventListener('click', () => {
+        const end = performance.now() + 120;
+        while (performance.now() < end) {
+          /* busy wait */
+        }
+      }, { capture: true });
+    });
     for (const name of ['Create an account instead', 'I already have an account', 'Create an account instead']) {
       await page.getByRole('button', { name }).click();
     }
-    await page.waitForTimeout(500);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-    await page.goto('about:blank'); // page hide flushes CLS (and anything buffered)
+    await page.waitForTimeout(300);
+    // Report on page hide, as a phone does when the fan switches apps. The page
+    // stays alive, so Sentry's request is not cut off by an unload.
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    });
 
     const has = (spans: Awaited<ReturnType<typeof sentrySpans>>['spans']) =>
       spans.some((s) => attr(s, 'sentry.op') === 'ui.webvital.cls') && spans.some((s) => attr(s, 'browser.web_vital.inp.value') !== undefined);
