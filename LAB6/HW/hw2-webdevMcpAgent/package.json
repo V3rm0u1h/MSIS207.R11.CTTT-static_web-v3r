@@ -1,0 +1,38 @@
+{
+  "name": "lab6-hw2-webdev-mcp-agent",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "LAB6 HW2: custom web-dev MCP server (scan_env_secrets, audit_wcag_route, propose_a11y_patch) and a governed ToolLoopAgent QA agent",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start:stdio": "tsx src/stdio.ts",
+    "start:http": "tsx src/http.ts",
+    "agent:qa": "tsx src/agent/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.128",
+    "@ai-sdk/mcp": "^2.0.122",
+    "@axe-core/playwright": "^4.14.1",
+    "@babel/parser": "^8.1.9",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "ai": "^7.1.20",
+    "diff": "^10.0.1",
+    "ignore": "^7.0.18",
+    "playwright": "^1.66.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@ai-sdk/provider": "^4.0.43",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.0",
+    "vitest": "^5.1.2"
+  }
+}
