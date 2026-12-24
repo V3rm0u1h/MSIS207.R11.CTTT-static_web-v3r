@@ -117,7 +117,7 @@ The rules are in [AGENTS.md](AGENTS.md), and `agent/governance.test.ts` keeps th
   4. `npm run build:static && npm run lighthouse` (accessibility ≥ 95; reports uploaded as an artifact)
 - **e2e job** (needs verify): Java 21 for the Auth emulator, then `npx playwright test` headless on Chrome.
 - In CI, Playwright's `github` reporter turns each failing test into a check-run annotation, and a failing run also posts the log tail. Both can be read without repository access.
-- First green run: `ci` #51652742515, commit `0516756`.
+- Green CI after the Web Vitals fix (AI_AUDIT_FAILURE_3, Failure 6): `ci` #51655786978, commit `9fc394e`. All 7 E2E tests passed with no retries.
 
 ### Accessibility (WCAG 2.2 AA)
 
