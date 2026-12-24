@@ -11,8 +11,7 @@ import { scriptedModel, type ScriptContext } from './scriptedModel.js';
 
 const PATCH = {
   path: 'src/PostCard.tsx',
-  search: '<button type="button" className="icon-like" onClick={onLike}>',
-  replace: '<button type="button" className="icon-like" aria-label="Like" onClick={onLike}>',
+  edit: { kind: 'jsx-refactor', refactor: 'add-aria-label', line: 7, value: 'Like' },
   reason: 'Icon-only Like button has no accessible name (audit: unlabeled-button)',
   wcag: '4.1.2 Name, Role, Value',
 };
@@ -71,7 +70,7 @@ describe('QA agent end-to-end: ToolLoopAgent → MCP stdio server → Playwright
     expect(await readdir(ws.root)).not.toContain('.a11y-patches');
   }, 90_000);
 
-  it('approved: the patch file is written, the source is untouched, and the diff applies', async () => {
+  it('approved: the change is applied to the source, journaled, and reversible', async () => {
     const source = await readFile(path.join(ws.root, PATCH.path), 'utf8');
     const seen: unknown[] = [];
     const run = await runWithApprovals(createQaAgent({ model: qaScript(site.baseUrl), tools: mcp.tools }), 'Audit / and fix what you can.', async (req) => {
@@ -82,9 +81,12 @@ describe('QA agent end-to-end: ToolLoopAgent → MCP stdio server → Playwright
     expect(run.totalSteps).toBeLessThanOrEqual(15);
     const patchResult = run.toolResults.find((r) => r.toolName === 'propose_a11y_patch');
     const result = PatchOutput.parse(JSON.parse(patchResult!.output.slice(patchResult!.output.indexOf('\n') + 1)));
-    expect(await readFile(path.join(ws.root, PATCH.path), 'utf8')).toBe(source);
+    expect(result).toMatchObject({ applied: true, kind: 'jsx-refactor', path: PATCH.path });
+    const after = await readFile(path.join(ws.root, PATCH.path), 'utf8');
+    expect(after).toContain('<button aria-label="Like" type="button" className="icon-like" onClick={onLike}>');
     await exec('git', ['init', '-q', ws.root]);
-    await exec('git', ['-C', ws.root, 'apply', '--check', result.patchFile]);
-    expect(run.text).toMatch(/^Report: 3 tool results\. wrote \.a11y-patches\/.+\.patch \(\+1 -1\); not applied$/);
+    await exec('git', ['-c', 'core.autocrlf=false', '-C', ws.root, 'apply', '-R', result.patchFile]);
+    expect(await readFile(path.join(ws.root, PATCH.path), 'utf8')).toBe(source);
+    expect(run.text).toMatch(/^Report: 3 tool results\. applied to src\/PostCard\.tsx \(\+1 -1\); journal \.a11y-patches\/.+\.patch$/);
   }, 90_000);
 });

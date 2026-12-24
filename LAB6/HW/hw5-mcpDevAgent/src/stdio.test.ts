@@ -20,7 +20,7 @@ describe('stdio transport discipline', () => {
     const send = (msg: object) => child.stdin.write(`${JSON.stringify(msg)}\n`);
     send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'raw', version: '0' } } });
     send({ jsonrpc: '2.0', method: 'notifications/initialized' });
-    send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'propose_a11y_patch', arguments: { path: 'missing.tsx', search: 'a', replace: 'b', reason: 'abc', wcag: '4.1.2' } } });
+    send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'propose_a11y_patch', arguments: { path: 'missing.tsx', edit: { kind: 'replace', search: 'a', replace: 'b' }, reason: 'abc', wcag: '4.1.2' } } });
 
     const deadline = Date.now() + 20_000;
     while (!stdout.includes('"id":2') && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));

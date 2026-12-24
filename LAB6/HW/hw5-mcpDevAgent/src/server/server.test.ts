@@ -43,7 +43,7 @@ describe('MCP tool contract (in-memory client)', () => {
   it('tool failures come back as recoverable isError frames, not protocol errors', async () => {
     const result = await mcp.client.callTool({
       name: 'propose_a11y_patch',
-      arguments: { path: 'src/PostCard.tsx', search: 'nope', replace: 'x', reason: 'test', wcag: '4.1.2' },
+      arguments: { path: 'src/PostCard.tsx', edit: { kind: 'replace', search: 'nope', replace: 'x' }, reason: 'test', wcag: '4.1.2' },
     });
     expect(result.isError).toBe(true);
     expect((result.content as Array<{ text: string }>)[0]?.text).toMatch(/^PATCH_NO_MATCH: /);
@@ -54,17 +54,24 @@ describe('MCP tool contract (in-memory client)', () => {
     expect(result.isError).toBe(true);
   });
 
-  it('propose_a11y_patch over MCP writes a patch and reports applied: false', async () => {
+  it('propose_a11y_patch over MCP applies a jsx-refactor to the file and reports applied: true', async () => {
     const result = await mcp.client.callTool({
       name: 'propose_a11y_patch',
       arguments: {
         path: 'src/PostCard.tsx',
-        search: 'className="icon-like" onClick={onLike}',
-        replace: 'className="icon-like" aria-label="Like" onClick={onLike}',
-        reason: 'Icon-only button has no accessible name',
-        wcag: '4.1.2 Name, Role, Value',
+        edit: { kind: 'jsx-refactor', refactor: 'clickable-to-button', line: 10 },
+        reason: 'Clickable span is not keyboard-operable',
+        wcag: '2.1.1 Keyboard',
       },
     });
-    expect(PatchOutput.parse(result.structuredContent).applied).toBe(false);
+    const out = PatchOutput.parse(result.structuredContent);
+    expect(out).toMatchObject({ applied: true, kind: 'jsx-refactor' });
+    expect(out.diff).toMatch(/^\+\s*<button type="button" className="share" onClick=\{onShare\}>/m);
+  });
+
+  it('the input schema exposes both edit kinds (discriminated union) to MCP clients', async () => {
+    const { tools } = await mcp.client.listTools();
+    const schema = JSON.stringify(tools.find((t) => t.name === 'propose_a11y_patch')?.inputSchema);
+    for (const part of ['"replace"', '"jsx-refactor"', '"add-aria-label"', '"add-img-alt"', '"clickable-to-button"']) expect(schema).toContain(part);
   });
 });

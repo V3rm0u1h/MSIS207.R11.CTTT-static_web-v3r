@@ -5,7 +5,7 @@ import { describeRequest, terminalApproval } from './approvalPrompt.js';
 const request = {
   approvalId: 'a1',
   toolName: 'propose_a11y_patch',
-  input: { path: 'src/PostCard.tsx', search: '<button>', replace: '<button aria-label="Like">', reason: 'no name', wcag: '4.1.2' },
+  input: { path: 'src/PostCard.tsx', edit: { kind: 'replace', search: '<button>', replace: '<button aria-label="Like">' }, reason: 'no name', wcag: '4.1.2' },
 };
 
 async function answer(text: string | null, interactive = true): Promise<{ approved: boolean; shown: string }> {
@@ -22,7 +22,12 @@ async function answer(text: string | null, interactive = true): Promise<{ approv
 describe('terminal approval prompt', () => {
   it('shows the exact file, replacement, reason and WCAG criterion before asking', () => {
     const shown = describeRequest(request);
-    for (const part of ['APPROVAL REQUIRED: propose_a11y_patch', 'src/PostCard.tsx', '<button aria-label="Like">', 'no name', '4.1.2']) expect(shown).toContain(part);
+    for (const part of ['APPROVAL REQUIRED: propose_a11y_patch', 'src/PostCard.tsx', '<button aria-label="Like">', 'no name', '4.1.2', 'written to the file immediately']) expect(shown).toContain(part);
+  });
+
+  it('shows a jsx-refactor with its target line and text', () => {
+    const shown = describeRequest({ ...request, input: { ...request.input, edit: { kind: 'jsx-refactor', refactor: 'add-aria-label', line: 7, value: 'Like post' } } });
+    expect(shown).toContain('jsx-refactor: add-aria-label on line 7 with "Like post"');
   });
 
   it.each(['y', 'Y', 'yes', ' YES '])('approves only on an explicit yes (%j)', async (t) => {

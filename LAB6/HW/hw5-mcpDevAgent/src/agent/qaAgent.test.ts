@@ -17,9 +17,9 @@ function fakeTools() {
 }
 
 describe('governance settings', () => {
-  it('uses the HW2 contract verbatim: 15 steps, user-approval for propose_a11y_patch', () => {
+  it('HW5 contract: tools 1-2 autonomous, tool 3 blocked behind user-approval; 15-step ceiling', () => {
     expect(MAX_STEPS).toBe(15);
-    expect(TOOL_APPROVAL).toEqual({ propose_a11y_patch: 'user-approval' });
+    expect(TOOL_APPROVAL).toEqual({ scan_env_secrets: 'not-applicable', audit_wcag_route: 'not-applicable', propose_a11y_patch: 'user-approval' });
   });
 
   it('a model that never stops calling a read-only tool is cut off at exactly 15 steps', async () => {
