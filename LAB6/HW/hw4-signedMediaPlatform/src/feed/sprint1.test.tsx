@@ -22,15 +22,16 @@ function card(overrides = {}, viewerUid: string | null = "viewer") {
 }
 
 describe("PostCard reactions (Like / Verify / Share)", () => {
-    it("are <button>s with aria-pressed reflecting the viewer and counts in aria-label", () => {
+    it("are <button>s; the toggles carry aria-pressed, Share is a plain action", () => {
         card({ likedBy: ["viewer", "x"], verifiedBy: [] });
         const like = screen.getByRole("button", { name: "Like Ana's evidence, 2 likes" });
-        const verify = screen.getByRole("button", { name: "Verify Ana's evidence, 0 verifications" });
+        const verify = screen.getByRole("button", { name: "Verify Evidence" });
         const share = screen.getByRole("button", { name: "Share Ana's evidence" });
         for (const b of [like, verify, share]) expect(b.tagName).toBe("BUTTON");
         expect(like).toHaveAttribute("aria-pressed", "true");
         expect(verify).toHaveAttribute("aria-pressed", "false");
-        expect(share).toHaveAttribute("aria-pressed", "false");
+        expect(verify).toHaveAccessibleDescription("Ana 0 verifications");
+        expect(share).not.toHaveAttribute("aria-pressed");
     });
 
     it("toggles a like through the API and hands the server's post to onUpdated", async () => {
@@ -80,10 +81,12 @@ describe("PostCard reactions (Like / Verify / Share)", () => {
         let reject!: (e: Error) => void;
         vi.mocked(setReaction).mockReturnValue(new Promise((_r, j) => (reject = j)));
         await user.click(screen.getByRole("button", { name: /^Verify/ }));
-        expect(screen.getByRole("button", { name: "Verify Ana's evidence, 2 verifications" })).toHaveAttribute("aria-pressed", "true");
+        const verify = screen.getByRole("button", { name: "Verify Evidence" });
+        expect(verify).toHaveAttribute("aria-pressed", "true");
+        expect(verify).toHaveAccessibleDescription("Ana 2 verifications");
         await act(async () => reject(new Error("500")));
-        const verify = screen.getByRole("button", { name: "Verify Ana's evidence, 1 verification" });
         expect(verify).toHaveAttribute("aria-pressed", "false");
+        expect(verify).toHaveAccessibleDescription("Ana 1 verification");
         expect(screen.getByRole("alert")).toHaveTextContent("Could not update your verification; it was undone.");
         expect(onUpdated).not.toHaveBeenCalled();
     });
@@ -99,19 +102,23 @@ describe("PostCard reactions (Like / Verify / Share)", () => {
         expect(screen.getByRole("button", { name: "Like Ana's evidence, 2 likes" })).toHaveAttribute("aria-pressed", "true");
     });
 
-    it("visible button text is contained in each accessible name (label in name)", () => {
+    it("each accessible name starts with the button's visible text (WCAG 2.5.3 label in name)", () => {
         card({ likedBy: ["a"] });
-        for (const name of ["Like", "Verify", "Share"]) {
-            const button = screen.getByRole("button", { name: new RegExp(`^${name} `) });
-            expect(button.textContent?.replace(/[^A-Za-z ]/g, "").trim()).toBe(name);
+        for (const button of screen.getAllByRole("button")) {
+            const visible = (button.textContent ?? "").replace(/[^A-Za-z ]/g, "").trim();
+            expect(visible.length).toBeGreaterThan(0);
+            expect(button).toHaveAccessibleName(expect.stringMatching(new RegExp(`^${visible}`)));
         }
     });
 
-    it("Share copies the permalink and becomes pressed", async () => {
+    it("Share copies the permalink and reports it as status text; its name never changes", async () => {
         const { post, user } = card();
         const writeText = vi.spyOn(navigator.clipboard, "writeText");
-        await user.click(screen.getByRole("button", { name: "Share Ana's evidence" }));
+        const share = screen.getByRole("button", { name: "Share Ana's evidence" });
+        await user.click(share);
         expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/#post-${post._id}`);
-        expect(screen.getByRole("button", { name: "Share Ana's evidence, link shared" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByRole("status")).toHaveTextContent("Link shared.");
+        expect(share).toHaveAccessibleName("Share Ana's evidence");
+        expect(share).not.toHaveAttribute("aria-pressed");
     });
 });

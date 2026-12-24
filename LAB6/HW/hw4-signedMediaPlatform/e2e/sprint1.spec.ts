@@ -40,8 +40,12 @@ test("Sprint 1: stories, upload, and Like/Verify deltas across two users with ze
     await expect(likeB).toHaveAttribute("aria-pressed", "false");
     await likeB.click();
     await expect(cardB.getByRole("button", { name: "Like Alice Evidence's evidence, 1 like" })).toHaveAttribute("aria-pressed", "true");
-    await cardB.getByRole("button", { name: /^Verify/ }).click();
-    await expect(cardB.getByRole("button", { name: "Verify Alice Evidence's evidence, 1 verification" })).toHaveAttribute("aria-pressed", "true");
+    // HW4 EvidencePostCard: constant label, state in aria-pressed, count in the description.
+    const verifyB = cardB.getByRole("button", { name: "Verify Evidence" });
+    await verifyB.click();
+    await expect(verifyB).toHaveAttribute("aria-pressed", "true");
+    await expect(verifyB).toHaveAccessibleDescription("Alice Evidence 1 verification");
+    await expect(cardB.getByText("Evidence Verified")).toBeVisible();
 
     const likeA = cardA.getByRole("button", { name: "Like Alice Evidence's evidence, 1 like" });
     await expect(likeA).toBeVisible();
@@ -52,7 +56,7 @@ test("Sprint 1: stories, upload, and Like/Verify deltas across two users with ze
     await cardB.getByRole("button", { name: /^Like/ }).click();
     await expect(cardA.getByRole("button", { name: "Like Alice Evidence's evidence, 0 likes" })).toBeVisible();
 
-    // Share: keyboard-operable, becomes pressed. Edge on Windows implements
+    // Share: keyboard-operable, reports "Link shared." as status text. Edge on Windows implements
     // navigator.share (an OS sheet Playwright cannot drive), so it is stubbed
     // to record the payload and resolve as if the user picked a target.
     await b.evaluate(() => {
@@ -65,7 +69,8 @@ test("Sprint 1: stories, upload, and Like/Verify deltas across two users with ze
     const share = cardB.getByRole("button", { name: "Share Alice Evidence's evidence" });
     await share.focus();
     await b.keyboard.press("Enter");
-    await expect(cardB.getByRole("button", { name: "Share Alice Evidence's evidence, link shared" })).toHaveAttribute("aria-pressed", "true");
+    await expect(cardB.getByRole("status").filter({ hasText: "Link shared." })).toBeVisible();
+    await expect(share).not.toHaveAttribute("aria-pressed");
     const shared = await b.evaluate(() => (window as unknown as { __shares: ShareData[] }).__shares);
     expect(shared).toHaveLength(1);
     expect(shared[0]?.url).toMatch(/\/#post-[a-f0-9]{24}$/);
@@ -92,7 +97,7 @@ test("Share falls back to the clipboard where Web Share is unavailable", async (
     await page.getByRole("button", { name: "Post evidence" }).click();
     const card = page.getByRole("article", { name: "Clip Sharer" }).filter({ hasText: caption });
     await card.getByRole("button", { name: "Share Clip Sharer's evidence" }).click();
-    await expect(card.getByRole("button", { name: /link shared$/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(card.getByRole("status").filter({ hasText: "Link shared." })).toBeVisible();
     const id = await card.getAttribute("id");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`http://localhost:5281/#${id}`);
     await context.close();

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EvidencePostCard } from "../components/EvidencePostCard";
 import { setReaction, type ReactionKind } from "../lib/api";
 import { withReaction, type ReactionField } from "./postDelta";
 import type { Post } from "./types";
@@ -10,8 +11,6 @@ export interface PostProps {
     onUpdated: (post: Post) => void;
     onRequireSignIn: () => void;
 }
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
 const FIELD: Record<ReactionKind, ReactionField> = { likes: "likedBy", verifications: "verifiedBy" };
 
@@ -39,7 +38,6 @@ export function PostCard({ post: confirmed, viewerUid, onUpdated, onRequireSignI
     const liked = viewerUid !== null && post.likedBy.includes(viewerUid);
     const verified = viewerUid !== null && post.verifiedBy.includes(viewerUid);
     const isOwn = viewerUid === post.authorUid;
-    const titleId = `post-${post._id}-author`;
 
     async function toggle(kind: ReactionKind, on: boolean) {
         if (!viewerUid) return onRequireSignIn();
@@ -75,56 +73,24 @@ export function PostCard({ post: confirmed, viewerUid, onUpdated, onRequireSignI
     }
 
     return (
-        <article id={`post-${post._id}`} className="post" aria-labelledby={titleId}>
-            <header>
-                <h3 id={titleId}>{post.authorName}</h3>
-                <time dateTime={post.createdAt}>{dateFormat.format(new Date(post.createdAt))} UTC</time>
-            </header>
-            <p className="caption">{post.caption}</p>
-            {post.mediaUrl ? <img src={post.mediaUrl} alt={`Evidence image: ${post.caption}`} loading="lazy" width={640} height={360} /> : null}
-            {post.sourceUrl ? (
-                <p className="source">
-                    Source: <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer">{new URL(post.sourceUrl).hostname}</a>
-                </p>
-            ) : null}
-            <footer>
-                <button
-                    type="button"
-                    className="post_option"
-                    aria-pressed={liked}
-                    aria-busy={pending === "likes" || undefined}
-                    aria-label={`Like ${post.authorName}'s evidence, ${plural(post.likedBy.length, "like")}`}
-                    onClick={() => void toggle("likes", !liked)}
-                >
-                    <span aria-hidden="true">{liked ? "♥" : "♡"}</span> Like
-                </button>
-                <span className="count" aria-hidden="true">{post.likedBy.length}</span>
-                {isOwn ? (
-                    <p className="own-badge">Your evidence · {plural(post.verifiedBy.length, "verification")}</p>
-                ) : (
-                    <button
-                        type="button"
-                        className="post_option"
-                        aria-pressed={verified}
-                        aria-busy={pending === "verifications" || undefined}
-                        aria-label={`Verify ${post.authorName}'s evidence, ${plural(post.verifiedBy.length, "verification")}`}
-                        onClick={() => void toggle("verifications", !verified)}
-                    >
-                        <span aria-hidden="true">{verified ? "✔" : "✓"}</span> Verify
-                    </button>
-                )}
-                {isOwn ? null : <span className="count" aria-hidden="true">{post.verifiedBy.length}</span>}
-                <button
-                    type="button"
-                    className="post_option"
-                    aria-pressed={shared}
-                    aria-label={`Share ${post.authorName}'s evidence${shared ? ", link shared" : ""}`}
-                    onClick={() => void share()}
-                >
-                    <span aria-hidden="true">↗</span> Share
-                </button>
-            </footer>
+        <EvidencePostCard post={post} verified={verified} busy={pending === "verifications"} onToggleVerified={isOwn ? null : (next) => void toggle("verifications", next)}>
+            <button
+                type="button"
+                className="post_option"
+                aria-pressed={liked}
+                aria-busy={pending === "likes" || undefined}
+                aria-label={`Like ${post.authorName}'s evidence, ${plural(post.likedBy.length, "like")}`}
+                onClick={() => void toggle("likes", !liked)}
+            >
+                <span aria-hidden="true">{liked ? "♥" : "♡"}</span> Like
+            </button>
+            <span className="count" aria-hidden="true">{post.likedBy.length}</span>
+            {/* Share is an action, not a toggle: no aria-pressed, a constant name, and the outcome as status text. */}
+            <button type="button" className="post_option" aria-label={`Share ${post.authorName}'s evidence`} onClick={() => void share()}>
+                <span aria-hidden="true">↗</span> Share
+            </button>
+            <p role="status" className="share-status">{shared ? "Link shared." : ""}</p>
             <p role="alert" className="form-error">{error}</p>
-        </article>
+        </EvidencePostCard>
     );
 }

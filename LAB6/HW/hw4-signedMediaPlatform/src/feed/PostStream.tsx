@@ -23,7 +23,7 @@ export function PendingPostCard({ post }: { post: PendingPost }) {
             </header>
             <p className="caption">{post.caption}</p>
             {post.mediaUrl && isTrustedMediaUrl(post.mediaUrl) ? (
-                <img src={post.mediaUrl} alt={`Evidence image: ${post.caption}`} width={640} height={360} />
+                <img src={post.mediaUrl} alt={`Evidence photo posted by ${post.authorName}`} width={640} height={360} />
             ) : null}
             {post.sourceUrl ? <p className="source">Source: {new URL(post.sourceUrl).hostname}</p> : null}
         </article>
