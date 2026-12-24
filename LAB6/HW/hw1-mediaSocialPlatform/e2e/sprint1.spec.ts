@@ -18,11 +18,11 @@ test("Sprint 1: stories, upload, and Like/Verify deltas across two users with ze
     await b.goto("/");
     await signIn(b, bao);
 
-    // StoriesStrip: sourced case timeline as disclosure buttons.
+    // Incident Stories carousel: a bubble picks the sourced slide.
     const ruling = a.getByRole("button", { name: /Permanent ban/ });
     await ruling.click();
-    await expect(ruling).toHaveAttribute("aria-expanded", "true");
-    await expect(a.getByRole("article", { name: "Permanent ban" }).getByRole("link", { name: /Sports Kyunghyang/ })).toBeVisible();
+    await expect(ruling).toHaveAttribute("aria-current", "true");
+    await expect(a.getByRole("article", { name: /: Permanent ban$/ }).getByRole("link", { name: /Sports Kyunghyang/ })).toBeVisible();
 
     // EvidenceUploadForm → PostStream on both pages.
     const caption = `KRAFTON: eligibility for PGC, PGS and PNC permanently suspended ${Date.now()}`;

@@ -77,7 +77,24 @@ export interface NewPost {
     caption: string;
     sourceUrl?: string;
     mediaPublicId?: string;
+    /** Idempotency key: the same submit retried never creates a second post. */
+    clientId: string;
 }
+
+/** Client-side mirror of the API's CreatePostSchema, applied before any request. */
+export const NewPostSchema = z.strictObject({
+    caption: z.string().trim().min(1, { error: "Write a caption" }).max(500, { error: "Use at most 500 characters" }),
+    sourceUrl: z
+        .string()
+        .trim()
+        .transform((v) => (v ? v : undefined))
+        .pipe(z.url({ protocol: /^https?$/, error: "Enter an http(s) link" }).max(500, { error: "Use at most 500 characters" }).optional())
+        .optional(),
+    mediaPublicId: z.string().regex(PUBLIC_ID).optional(),
+    clientId: z.uuid()
+});
+type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+export const newPostMatches: Exact<z.output<typeof NewPostSchema>, NewPost> = true;
 
 /** Step 3: lightweight JSON metadata referencing the uploaded object. */
 export async function createPost(post: NewPost): Promise<Post> {

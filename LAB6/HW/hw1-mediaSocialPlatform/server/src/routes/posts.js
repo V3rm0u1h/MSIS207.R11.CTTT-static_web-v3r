@@ -29,6 +29,11 @@ export function postsRouter({ authenticate, broadcaster, media, log = () => {} }
     /** Step 3 (slide 1.1): lightweight JSON metadata referencing the uploaded object. */
     router.post("/", authenticate, async (req, res) => {
         const body = parseOrThrow(CreatePostSchema, req.body ?? {});
+        const uid = req.user.uid;
+        if (body.clientId) {
+            const existing = await Post.findOne({ authorUid: uid, clientId: body.clientId }).lean();
+            if (existing) return res.status(200).json({ post: toPostDTO(existing) });
+        }
         let mediaUrl;
         if (body.mediaPublicId) {
             if (!media) throw new HttpError(503, "Media storage is not configured");
@@ -43,14 +48,25 @@ export function postsRouter({ authenticate, broadcaster, media, log = () => {} }
             }
             mediaUrl = url;
         }
-        const doc = await Post.create({
-            caption: body.caption,
-            sourceUrl: body.sourceUrl,
-            mediaPublicId: body.mediaPublicId,
-            mediaUrl,
-            authorUid: req.user.uid,
-            authorName: req.user.name
-        });
+        let doc;
+        try {
+            doc = await Post.create({
+                caption: body.caption,
+                sourceUrl: body.sourceUrl,
+                mediaPublicId: body.mediaPublicId,
+                mediaUrl,
+                clientId: body.clientId,
+                authorUid: uid,
+                authorName: req.user.name
+            });
+        } catch (err) {
+            // Two concurrent submits with the same clientId: the unique index lets
+            // exactly one insert win; the loser answers with the winner's post.
+            if (err?.code !== 11000 || !body.clientId) throw err;
+            const winner = await Post.findOne({ authorUid: uid, clientId: body.clientId }).lean();
+            if (!winner) throw err;
+            return res.status(200).json({ post: toPostDTO(winner) });
+        }
         const dto = toPostDTO(doc);
         await broadcast("post-created", dto);
         res.status(201).json({ post: dto });

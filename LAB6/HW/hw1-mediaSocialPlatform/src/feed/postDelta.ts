@@ -31,3 +31,17 @@ export function mergePosts(current: readonly Post[], incoming: readonly Post[]):
     }
     return changed ? [...byId.values()].sort(newestFirst) : (current as Post[]);
 }
+
+export type ReactionField = "likedBy" | "verifiedBy";
+
+/**
+ * Optimistic reaction: the post as it will look once the server applies
+ * `on`/off for `uid`. Idempotent (a set already containing uid is unchanged),
+ * so overlaying it on a Pusher delta that already includes the change never
+ * double-counts. Returns the same object when nothing changes.
+ */
+export function withReaction(post: Post, field: ReactionField, uid: string, on: boolean): Post {
+    const has = post[field].includes(uid);
+    if (has === on) return post;
+    return { ...post, [field]: on ? [...post[field], uid] : post[field].filter((u) => u !== uid) };
+}

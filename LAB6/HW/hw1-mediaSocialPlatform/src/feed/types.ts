@@ -8,6 +8,8 @@ export interface Post {
     caption: string;
     sourceUrl: string | null;
     mediaUrl: string | null;
+    /** Idempotency key sent by the submitting client, or null. */
+    clientId: string | null;
     likedBy: string[];
     verifiedBy: string[];
     /** Server revision, bumped by every reaction change. */
@@ -38,12 +40,27 @@ export const PostSchema = z.object({
     sourceUrl: z.url({ protocol: /^https?$/ }).nullable(),
     // Public CDN URL of the object uploaded directly to storage.
     mediaUrl: z.url({ protocol: /^https?$/ }).refine((u) => isTrustedMediaUrl(u), { error: "Untrusted media origin" }).nullable(),
+    clientId: z.uuid().nullable(),
     likedBy: z.array(z.string()),
     verifiedBy: z.array(z.string()),
     rev: z.number().int().min(0),
     createdAt: isoDate,
     updatedAt: isoDate
 });
+
+/**
+ * A post the viewer has submitted but the API has not confirmed yet
+ * (optimistic update). Lives only in this browser; replaced by the server
+ * post carrying the same clientId (HTTP response or Pusher echo, whichever
+ * comes first) or removed again if the request fails.
+ */
+export interface PendingPost {
+    clientId: string;
+    authorName: string;
+    caption: string;
+    sourceUrl: string | null;
+    mediaUrl: string | null;
+}
 
 type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const postSchemaMatches: Exact<z.output<typeof PostSchema>, Post> = true;

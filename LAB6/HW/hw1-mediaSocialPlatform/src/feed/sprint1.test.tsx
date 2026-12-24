@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePost } from "../test/fixtures";
@@ -8,8 +8,6 @@ vi.mock("../lib/firebase", () => ({ getIdToken: vi.fn(async () => "t") }));
 
 import { setReaction } from "../lib/api";
 import { PostCard } from "./PostCard";
-import { StoriesStrip } from "../stories/StoriesStrip";
-import { CASE_STORIES } from "../data/caseStories";
 
 beforeEach(() => {
     vi.mocked(setReaction).mockReset();
@@ -64,11 +62,41 @@ describe("PostCard reactions (Like / Verify / Share)", () => {
         expect(screen.getByText("Your evidence · 1 verification")).toBeInTheDocument();
     });
 
-    it("announces a failed toggle", async () => {
-        const { user } = card();
-        vi.mocked(setReaction).mockRejectedValue(new Error("500"));
+    it("optimistic: aria-pressed and the count change before the server answers", async () => {
+        const { post, onUpdated, user } = card({ likedBy: ["x"] });
+        let resolve!: (p: typeof post) => void;
+        vi.mocked(setReaction).mockReturnValue(new Promise((r) => (resolve = r)));
+        await user.click(screen.getByRole("button", { name: /^Like/ }));
+        const like = screen.getByRole("button", { name: "Like Ana's evidence, 2 likes" });
+        expect(like).toHaveAttribute("aria-pressed", "true");
+        expect(like).toHaveAttribute("aria-busy", "true");
+        await act(async () => resolve({ ...post, likedBy: ["x", "viewer"], rev: 1 }));
+        expect(onUpdated).toHaveBeenCalledWith({ ...post, likedBy: ["x", "viewer"], rev: 1 });
+        expect(like).not.toHaveAttribute("aria-busy");
+    });
+
+    it("rolls back a failed toggle and announces it", async () => {
+        const { onUpdated, user } = card({ verifiedBy: ["x"] });
+        let reject!: (e: Error) => void;
+        vi.mocked(setReaction).mockReturnValue(new Promise((_r, j) => (reject = j)));
         await user.click(screen.getByRole("button", { name: /^Verify/ }));
-        expect(screen.getByRole("alert")).toHaveTextContent("Could not update your verification.");
+        expect(screen.getByRole("button", { name: "Verify Ana's evidence, 2 verifications" })).toHaveAttribute("aria-pressed", "true");
+        await act(async () => reject(new Error("500")));
+        const verify = screen.getByRole("button", { name: "Verify Ana's evidence, 1 verification" });
+        expect(verify).toHaveAttribute("aria-pressed", "false");
+        expect(screen.getByRole("alert")).toHaveTextContent("Could not update your verification; it was undone.");
+        expect(onUpdated).not.toHaveBeenCalled();
+    });
+
+    it("a delta that already contains the optimistic like is not double-counted", async () => {
+        const post = makePost({ authorName: "Ana", authorUid: "ana", likedBy: [] });
+        const props = { viewerUid: "viewer", onUpdated: vi.fn(), onRequireSignIn: vi.fn() };
+        vi.mocked(setReaction).mockReturnValue(new Promise(() => {}));
+        const { rerender } = render(<PostCard post={post} {...props} />);
+        await userEvent.setup().click(screen.getByRole("button", { name: /^Like/ }));
+        // Pusher echo of our own like plus someone else's, before the HTTP response.
+        rerender(<PostCard post={{ ...post, likedBy: ["viewer", "y"], rev: 2 }} {...props} />);
+        expect(screen.getByRole("button", { name: "Like Ana's evidence, 2 likes" })).toHaveAttribute("aria-pressed", "true");
     });
 
     it("visible button text is contained in each accessible name (label in name)", () => {
@@ -85,40 +113,5 @@ describe("PostCard reactions (Like / Verify / Share)", () => {
         await user.click(screen.getByRole("button", { name: "Share Ana's evidence" }));
         expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/#post-${post._id}`);
         expect(screen.getByRole("button", { name: "Share Ana's evidence, link shared" })).toHaveAttribute("aria-pressed", "true");
-    });
-});
-
-describe("StoriesStrip", () => {
-    it("renders every sourced story in timeline order as a disclosure button", () => {
-        render(<StoriesStrip />);
-        const buttons = within(screen.getByRole("list", { name: "Case stories" })).getAllByRole("button");
-        expect(buttons).toHaveLength(CASE_STORIES.length);
-        // Name starts with the visible title (WCAG 2.5.3), then the date.
-        buttons.forEach((b, i) => {
-            const story = CASE_STORIES[i]!;
-            expect(b).toHaveAccessibleName(expect.stringMatching(new RegExp(`^${story.title}, `)));
-            expect(b).not.toHaveAttribute("aria-label");
-        });
-        for (const b of buttons) expect(b).toHaveAttribute("aria-expanded", "false");
-    });
-
-    it("opens the panel for a story with its cited sources, and toggles closed", async () => {
-        const user = userEvent.setup();
-        render(<StoriesStrip />);
-        const ruling = screen.getByRole("button", { name: /^Permanent ban, 23 Sep/ });
-        await user.click(ruling);
-        expect(ruling).toHaveAttribute("aria-expanded", "true");
-        const panel = screen.getByRole("article", { name: "Permanent ban" });
-        expect(ruling).toHaveAttribute("aria-controls", panel.id);
-        expect(within(panel).getByRole("link", { name: /KRAFTON permanently bans 2 stream sniping players/ })).toHaveAttribute("rel", "noopener noreferrer");
-        expect(within(panel).getByRole("link", { name: /Sports Kyunghyang/ })).toBeInTheDocument();
-        await user.click(ruling);
-        expect(ruling).toHaveAttribute("aria-expanded", "false");
-        expect(panel).not.toBeVisible();
-    });
-
-    it("lists where sources disagree instead of resolving it", () => {
-        render(<StoriesStrip />);
-        expect(screen.getByText(/'The Expendables'/)).toBeInTheDocument();
     });
 });

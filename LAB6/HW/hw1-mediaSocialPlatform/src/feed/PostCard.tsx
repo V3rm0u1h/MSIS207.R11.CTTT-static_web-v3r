@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { setReaction, type ReactionKind } from "../lib/api";
+import { withReaction, type ReactionField } from "./postDelta";
 import type { Post } from "./types";
 
 export interface PostProps {
@@ -12,6 +13,13 @@ export interface PostProps {
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
+const FIELD: Record<ReactionKind, ReactionField> = { likes: "likedBy", verifications: "verifiedBy" };
+
+interface OptimisticReaction {
+    kind: ReactionKind;
+    on: boolean;
+}
+
 function plural(n: number, word: string) {
     return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
@@ -20,10 +28,14 @@ export function permalink(post: Post): string {
     return `${window.location.origin}/#post-${post._id}`;
 }
 
-export function PostCard({ post, viewerUid, onUpdated, onRequireSignIn }: PostProps) {
+export function PostCard({ post: confirmed, viewerUid, onUpdated, onRequireSignIn }: PostProps) {
     const [pending, setPending] = useState<ReactionKind | null>(null);
+    const [optimistic, setOptimistic] = useState<OptimisticReaction | null>(null);
     const [error, setError] = useState("");
     const [shared, setShared] = useState(false);
+    // Optimistic update: show the toggle at once, overlaid on the latest
+    // confirmed post (so concurrent Pusher deltas from others still show).
+    const post = optimistic && viewerUid ? withReaction(confirmed, FIELD[optimistic.kind], viewerUid, optimistic.on) : confirmed;
     const liked = viewerUid !== null && post.likedBy.includes(viewerUid);
     const verified = viewerUid !== null && post.verifiedBy.includes(viewerUid);
     const isOwn = viewerUid === post.authorUid;
@@ -33,12 +45,15 @@ export function PostCard({ post, viewerUid, onUpdated, onRequireSignIn }: PostPr
         if (!viewerUid) return onRequireSignIn();
         if (pending) return;
         setPending(kind);
+        setOptimistic({ kind, on });
         setError("");
         try {
             onUpdated(await setReaction(post._id, kind, on));
         } catch {
-            setError(kind === "likes" ? "Could not update your like." : "Could not update your verification.");
+            // Rollback: dropping the overlay restores the last confirmed state.
+            setError(kind === "likes" ? "Could not update your like; it was undone." : "Could not update your verification; it was undone.");
         } finally {
+            setOptimistic(null);
             setPending(null);
         }
     }

@@ -9,7 +9,10 @@ export const CreatePostSchema = z.strictObject({
         .optional()
         .transform((v) => (v ? v : undefined))
         .pipe(z.url({ protocol: /^https?$/, error: "Source must be an http(s) URL" }).optional()),
-    mediaPublicId: z.string().max(200).optional()
+    mediaPublicId: z.string().max(200).optional(),
+    // Client-generated idempotency key: a retried or optimistic submit with the
+    // same key returns the post already created instead of a duplicate.
+    clientId: z.uuid({ error: "clientId must be a UUID" }).optional()
 });
 
 export const ListQuerySchema = z.object({

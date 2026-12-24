@@ -9,6 +9,8 @@ const postSchema = new mongoose.Schema(
         // Cloudinary public_id (server-issued) and its delivery URL.
         mediaPublicId: { type: String },
         mediaUrl: { type: String },
+        // Idempotency key chosen by the submitting client (optimistic UI).
+        clientId: { type: String },
         likedBy: { type: [String], default: [] },
         verifiedBy: { type: [String], default: [] },
         // Monotonic revision, bumped by every reaction toggle; clients keep the
@@ -23,6 +25,9 @@ const postSchema = new mongoose.Schema(
 //   author feed:  find({ authorUid }).sort({ createdAt: -1, _id: -1 })
 postSchema.index({ createdAt: -1, _id: -1 });
 postSchema.index({ authorUid: 1, createdAt: -1, _id: -1 });
+// One post per (author, clientId): the database, not a read-then-write check,
+// stops a double submit from creating two posts.
+postSchema.index({ authorUid: 1, clientId: 1 }, { unique: true, partialFilterExpression: { clientId: { $type: "string" } } });
 
 export const Post = mongoose.models.Post ?? mongoose.model("Post", postSchema);
 
@@ -35,6 +40,7 @@ export function toPostDTO(doc) {
         caption: doc.caption,
         sourceUrl: doc.sourceUrl ?? null,
         mediaUrl: doc.mediaUrl ?? null,
+        clientId: doc.clientId ?? null,
         likedBy: [...doc.likedBy],
         verifiedBy: [...doc.verifiedBy],
         rev: doc.rev ?? 0,

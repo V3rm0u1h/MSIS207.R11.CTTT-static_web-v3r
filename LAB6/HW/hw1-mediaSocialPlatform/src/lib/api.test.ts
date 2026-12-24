@@ -49,27 +49,29 @@ describe("step 1: signUpload sends metadata only", () => {
     });
 });
 
+const CID = "4b1c2d3e-5f60-4a7b-8c9d-0e1f2a3b4c5d";
+
 describe("step 3: createPost sends JSON metadata", () => {
-    it("posts caption/source/mediaPublicId as JSON", async () => {
+    it("posts caption/source/mediaPublicId/clientId as JSON", async () => {
         const post = makePost();
         fetchMock.mockResolvedValue(json({ post }, 201));
-        await expect(createPost({ caption: "c", mediaPublicId: SIGNED.publicId })).resolves.toEqual(post);
+        await expect(createPost({ caption: "c", mediaPublicId: SIGNED.publicId, clientId: CID })).resolves.toEqual(post);
         const [url, init] = fetchMock.mock.calls[0]!;
         expect(url).toBe("/api/v2/posts");
         expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
-        expect(JSON.parse(String(init?.body))).toEqual({ caption: "c", mediaPublicId: SIGNED.publicId });
+        expect(JSON.parse(String(init?.body))).toEqual({ caption: "c", mediaPublicId: SIGNED.publicId, clientId: CID });
     });
 
     it("surfaces server validation details as ApiError", async () => {
         fetchMock.mockResolvedValue(json({ error: "Validation failed", details: { mediaPublicId: "Upload not found" } }, 400));
-        const err = await createPost({ caption: "c" }).catch((e: unknown) => e);
+        const err = await createPost({ caption: "c", clientId: CID }).catch((e: unknown) => e);
         expect(err).toBeInstanceOf(ApiError);
         expect(err).toMatchObject({ status: 400, details: { mediaPublicId: "Upload not found" } });
     });
 
     it("rejects a malformed success body instead of rendering it", async () => {
         fetchMock.mockResolvedValue(json({ post: { ...makePost(), mediaUrl: "javascript:alert(1)" } }, 201));
-        await expect(createPost({ caption: "c" })).rejects.toThrow();
+        await expect(createPost({ caption: "c", clientId: CID })).rejects.toThrow();
     });
 });
 

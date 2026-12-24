@@ -42,9 +42,19 @@ export function App() {
                 <StoriesStrip />
                 <section aria-labelledby="feed-title">
                     <h2 id="feed-title">Evidence feed</h2>
-                    {user ? <EvidenceUploadForm onPosted={feed.applyDelta} /> : <p>Sign in to post and verify evidence.</p>}
+                    {user ? (
+                        <EvidenceUploadForm
+                            authorName={user.displayName}
+                            onPending={feed.addPending}
+                            onPosted={feed.applyDelta}
+                            onRollback={feed.rollbackPending}
+                        />
+                    ) : (
+                        <p>Sign in to post and verify evidence.</p>
+                    )}
                     <PostStream
                         posts={feed.posts}
+                        pending={feed.pending}
                         status={feed.status}
                         viewerUid={user?.uid ?? null}
                         onUpdated={feed.applyDelta}

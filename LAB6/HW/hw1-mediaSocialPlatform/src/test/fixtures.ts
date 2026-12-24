@@ -13,6 +13,7 @@ export function makePost(overrides: Partial<Post> = {}): Post {
         caption: `Evidence ${seq}`,
         sourceUrl: null,
         mediaUrl: null,
+        clientId: null,
         likedBy: [],
         verifiedBy: [],
         rev: 0,
