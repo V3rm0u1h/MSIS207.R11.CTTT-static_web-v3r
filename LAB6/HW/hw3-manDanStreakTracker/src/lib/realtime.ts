@@ -3,8 +3,10 @@ import { createPusherClient } from './pusher';
 
 /**
  * One shared Pusher socket for every hook on the page (feed + match results),
- * reference-counted: the last release disconnects it. Two hooks opening their
- * own connection would double the socket count on matchday.
+ * reference-counted: two hooks opening their own connection would double the
+ * socket count on matchday. The last release disconnects on the next task, so
+ * an immediate re-acquire (React StrictMode's mount -> unmount -> mount, or a
+ * remount) reuses the socket instead of closing it mid-handshake.
  */
 let shared: { pusher: Pusher; users: number } | null = null;
 let factory: () => Pusher | null = () => createPusherClient();
@@ -30,8 +32,11 @@ export function acquirePusher(): PusherLease | null {
       released = true;
       entry.users -= 1;
       if (entry.users === 0) {
-        entry.pusher.disconnect();
-        if (shared === entry) shared = null;
+        setTimeout(() => {
+          if (entry.users > 0) return;
+          entry.pusher.disconnect();
+          if (shared === entry) shared = null;
+        }, 0);
       }
     },
   };

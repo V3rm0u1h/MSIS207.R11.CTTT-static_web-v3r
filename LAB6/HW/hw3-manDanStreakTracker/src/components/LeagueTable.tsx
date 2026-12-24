@@ -5,9 +5,10 @@ export interface LeagueTableProps {
   focusTeamId: string;
   relegationSlots: number;
   matchday: number;
+  season: string;
 }
 
-export function LeagueTable({ rows, focusTeamId, relegationSlots, matchday }: LeagueTableProps) {
+export function LeagueTable({ rows, focusTeamId, relegationSlots, matchday, season }: LeagueTableProps) {
   const dropFrom = rows.length - relegationSlots + 1;
   return (
     <section className="card table-card" aria-labelledby="table-heading">
@@ -15,7 +16,7 @@ export function LeagueTable({ rows, focusTeamId, relegationSlots, matchday }: Le
       <section className="table-scroll" aria-label="League table, scrolls sideways on small screens" tabIndex={0}>
         <table>
           <caption>
-            Standings after matchday {matchday}. The bottom {relegationSlots} are relegated.
+            Standings after matchday {matchday}, {season}. The bottom {relegationSlots} are relegated.
           </caption>
           <thead>
             <tr>

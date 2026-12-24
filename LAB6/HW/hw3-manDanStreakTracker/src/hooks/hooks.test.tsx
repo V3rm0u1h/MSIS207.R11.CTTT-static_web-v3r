@@ -1,6 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { StrictMode, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setPusherFactoryForTests } from '../lib/realtime';
 import { FakePusher } from '../test/fakePusher';
 import { md } from '../test/matchFactory';
@@ -62,10 +61,18 @@ describe('useSocialFeed (Sprint 1 delta feed)', () => {
   });
 
   it('cleans up: unbind_all, unsubscribe and disconnect on unmount (StrictMode leaves one listener)', () => {
-    const wrapper = ({ children }: { children: ReactNode }) => <StrictMode>{children}</StrictMode>;
-    const { unmount } = renderHook(() => useSocialFeed([]), { wrapper });
+    vi.useFakeTimers();
+    // reactStrictMode (not a <StrictMode> wrapper, which does not replay effects here) runs mount -> unmount -> mount.
+    const { unmount } = renderHook(() => useSocialFeed([]), { reactStrictMode: true });
+    expect(fake.calls.filter((c) => c === 'subscribe:posts')).toHaveLength(2);
     expect(fake.listeners('posts', 'inserted')).toBe(1);
+    vi.runAllTimers();
+    // StrictMode's synthetic unmount/remount reused the socket instead of closing it mid-handshake.
+    expect(fake.calls).not.toContain('disconnect');
+    expect(created).toBe(1);
     unmount();
+    vi.runAllTimers();
+    vi.useRealTimers();
     expect(fake.calls.slice(-3)).toEqual(['unbind_all:posts', 'unsubscribe:posts', 'disconnect']);
     expect(fake.listeners('posts', 'inserted')).toBe(0);
   });
@@ -105,12 +112,16 @@ describe('useMatchFeed + shared socket', () => {
   });
 
   it('feed and match hooks share one socket, disconnected only when both unmount', () => {
+    vi.useFakeTimers();
     const feed = renderHook(() => useSocialFeed([]));
     const results = renderHook(() => useMatchFeed([]));
     expect(created).toBe(1);
     feed.unmount();
+    vi.runAllTimers();
     expect(fake.calls).not.toContain('disconnect');
     results.unmount();
+    vi.runAllTimers();
+    vi.useRealTimers();
     expect(fake.calls.filter((c) => c === 'disconnect')).toHaveLength(1);
   });
 });

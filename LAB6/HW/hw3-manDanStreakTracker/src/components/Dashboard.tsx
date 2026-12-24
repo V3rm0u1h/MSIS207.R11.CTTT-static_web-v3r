@@ -27,7 +27,7 @@ export function Dashboard({ league }: DashboardProps) {
     <>
       <StreakCounter teamName={view.snapshot.focus.team.name} streak={view.streak} longest={view.longest} form={view.form} />
       <RelegationPanel snapshot={view.snapshot} />
-      <LeagueTable rows={view.snapshot.table} focusTeamId={focusTeamId} relegationSlots={relegationSlots} matchday={view.snapshot.latestMatchday} />
+      <LeagueTable rows={view.snapshot.table} focusTeamId={focusTeamId} relegationSlots={relegationSlots} matchday={view.snapshot.latestMatchday} season={league.season} />
     </>
   );
 }

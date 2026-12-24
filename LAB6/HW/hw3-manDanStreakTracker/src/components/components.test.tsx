@@ -41,7 +41,7 @@ describe('RelegationPanel + LeagueTable on the demo season', () => {
   });
 
   it('is a real table: caption, column and row headers, focus row marked, drop zone named for screen readers', () => {
-    render(<LeagueTable rows={snap.table} focusTeamId="man-dan" relegationSlots={3} matchday={snap.latestMatchday} />);
+    render(<LeagueTable rows={snap.table} focusTeamId="man-dan" relegationSlots={3} matchday={snap.latestMatchday} season={league.season} />);
     const table = screen.getByRole('table', { name: /Standings after matchday 24/ });
     expect(within(table).getAllByRole('columnheader')).toHaveLength(8);
     const rows = within(table).getAllByRole('row').slice(1);

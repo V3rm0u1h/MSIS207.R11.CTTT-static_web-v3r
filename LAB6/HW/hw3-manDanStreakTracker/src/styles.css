@@ -34,6 +34,9 @@ a, button, input, textarea { font: inherit; }
   display: grid; gap: 1rem; padding: 0 clamp(1rem, 4vw, 2rem) 2rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
 }
+/* The page is never shorter than the viewport, so content below the fold can't shift visible content. */
+.layout { min-height: 100dvh; align-content: start; }
+.loading-placeholder { grid-column: 1 / -1; min-height: 100dvh; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; margin: 0; }
 .table-card, .reactions { grid-column: 1 / -1; }
 .streak-value { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; }
