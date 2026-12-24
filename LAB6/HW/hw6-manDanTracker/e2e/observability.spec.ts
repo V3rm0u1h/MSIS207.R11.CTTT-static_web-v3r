@@ -2,15 +2,31 @@ import { expect, test, type Page } from '@playwright/test';
 import { captureSentry, streamedSpans, type EnvelopeItem } from './helpers';
 
 async function hidePage(page: Page) {
-  // The Event Timing entry for an interaction is queued only after the next frame is presented;
-  // hiding in the same frame as the click would end the page before INP exists.
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => { setTimeout(resolve, 250); }))));
   // web-vitals reports the final LCP / CLS / INP when the page is hidden.
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
     document.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event('pagehide'));
   });
+}
+
+/** Records Event Timing entries the way web-vitals' INP observer sees them (durationThreshold 16). */
+async function observeInteractions(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __interactions: number[] };
+    w.__interactions = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as PerformanceEventTiming[]) if (e.interactionId > 0) w.__interactions.push(e.duration);
+    }).observe({ type: 'event', durationThreshold: 16, buffered: true });
+  });
+}
+
+/**
+ * An interaction's Event Timing entry is queued only after the next frame is presented,
+ * later still on a loaded machine. Hiding the page before it exists ends the page with no INP.
+ */
+async function waitForInteractionEntry(page: Page) {
+  await page.waitForFunction(() => (window as unknown as { __interactions: number[] }).__interactions.length > 0, undefined, { timeout: 10_000 });
 }
 
 /** The span our trackCoreWebVitals wrote the vital to (it adds the budget verdict; Sentry's own vital spans do not). */
@@ -24,9 +40,11 @@ test('Core Web Vitals reach Sentry from a real browser and meet the HW6 targets 
   const items = await captureSentry(page);
   await page.goto('/');
   await expect(page.getByText('on (Sentry)')).toBeVisible();
+  await observeInteractions(page);
   await page.getByRole('radio', { name: 'Away' }).click();
   await page.getByRole('button', { name: 'Add result' }).click();
   await expect(page.getByTestId('current-streak')).toHaveText('4');
+  await waitForInteractionEntry(page);
   await hidePage(page);
 
   await expect

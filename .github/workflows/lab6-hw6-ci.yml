@@ -1,0 +1,63 @@
+# LAB6 HW6: Full-Stack CI Quality Pipeline for the Man Dan FC losing-streak tracker.
+# Scoped to LAB6/HW/hw6-manDanTracker only; no other lab is built or tested by this workflow.
+name: Full-Stack CI Quality Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'LAB6/HW/hw6-manDanTracker/**'
+      - '.github/workflows/lab6-hw6-ci.yml'
+  pull_request:
+    paths:
+      - 'LAB6/HW/hw6-manDanTracker/**'
+      - '.github/workflows/lab6-hw6-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab6-hw6-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: LAB6/HW/hw6-manDanTracker
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # The slide pins Node 20, which reached end of life in April 2026; Vite 8 needs >= 20.19 / 22.12.
+          node-version: 22
+          cache: npm
+          cache-dependency-path: LAB6/HW/hw6-manDanTracker/package-lock.json
+      - run: npm ci
+      - name: Typecheck (tsc --noEmit)
+        run: npm run typecheck
+      - name: Lint (ESLint strict + jsx-a11y, zero warnings)
+        run: npm run lint
+      - name: Unit tests (Vitest)
+        run: npm run test
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E (Playwright, streak edges + axe + Sentry envelopes)
+        run: npx playwright test
+      - name: Production build
+        run: npm run build
+      - name: Lighthouse gate (accessibility >= 95)
+        run: npm run lighthouse
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: hw6-quality-reports
+          path: |
+            LAB6/HW/hw6-manDanTracker/playwright-report
+            LAB6/HW/hw6-manDanTracker/reports
+          if-no-files-found: ignore

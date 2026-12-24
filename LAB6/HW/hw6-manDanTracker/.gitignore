@@ -2,8 +2,8 @@ node_modules
 dist
 test-results
 playwright-report
-reports/*.html
 .env
 .env.local
 .env.*.local
 dist-e2e
+reports
