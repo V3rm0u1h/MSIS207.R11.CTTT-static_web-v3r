@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { v2 as cloudinary } from "cloudinary";
@@ -62,6 +63,18 @@ describe("HW4 contract: POST /api/v2/media/sign-cloudinary", () => {
         await request(app).post("/api/v2/media/sign-cloudinary").send(BODY).expect(401);
         const res = await request(app).post("/api/v2/media/sign-cloudinary").set(bearer("ana")).send(BODY).expect(503);
         expect(res.body).not.toHaveProperty("signature");
+    });
+});
+
+describe("HW4 route source rules", () => {
+    const source = readFileSync(new URL("../src/routes/cloudinarySign.ts", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    it("reads no secret from process.env and uses no non-null assertion (credentials arrive validated, by injection)", () => {
+        expect(source).not.toMatch(/process\.env/);
+        expect(source).not.toMatch(/[\w)\]]!(?!=)/);
+        expect(source).not.toMatch(/\bany\b|@ts-ignore|@ts-expect-error/);
+    });
+    it("leaves no console output in the route", () => {
+        expect(source).not.toMatch(/console\./);
     });
 });
 
