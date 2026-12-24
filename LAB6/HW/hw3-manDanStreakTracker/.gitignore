@@ -10,3 +10,5 @@ firebase-debug.log
 !.env.stack
 !.env.static
 !.env.example
+e2e.log
+e2e-tail.txt

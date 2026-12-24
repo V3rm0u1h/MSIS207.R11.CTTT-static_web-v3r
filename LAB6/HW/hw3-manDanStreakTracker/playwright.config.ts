@@ -10,7 +10,8 @@ const channel = process.env['E2E_BROWSER'] ?? 'msedge';
 
 export default defineConfig({
   testDir: 'e2e',
-  reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // 'github' turns each failure into a check-run annotation, readable without access to the job log.
+  reporter: process.env['CI'] ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
   workers: 1,
   timeout: 60_000,
   retries: process.env['CI'] ? 1 : 0,

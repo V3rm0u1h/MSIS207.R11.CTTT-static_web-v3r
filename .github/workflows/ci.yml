@@ -74,7 +74,14 @@ jobs:
           java-version: 21
       - run: npm ci
       - name: 4. Playwright E2E (headless)
-        run: npx playwright test
+        run: |
+          set -o pipefail
+          npx playwright test 2>&1 | tee e2e.log
+      - name: Surface the E2E log tail as an annotation
+        if: failure()
+        run: |
+          tail -n 80 e2e.log | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk 'BEGIN{ORS="%0A"} {print}' > e2e-tail.txt
+          echo "::error title=Playwright E2E log tail::$(cat e2e-tail.txt)"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
