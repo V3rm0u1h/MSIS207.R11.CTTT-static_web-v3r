@@ -2872,7 +2872,7 @@
      ❯ [Image #1] [Image #2]đây là homework từ 1 đến 3 bạn đọc và làm trong LAB6/HW từng homework sẽ là từng folder riêng, làm tuần tự từng homework,và phải có AI_AUDIT_
 
 ● Bash(Commit and push working log)
-     cd "D:/someweirdwebforV3rm0u1h/MSIS207.R11.CTTT-static_web-v3r" && grep -c "theinnocentman" LAB6/HW/log_working.md; git add LAB6/HW/log_working.md && git commit -q -m "docs(lab6-hw): working log for HW1-HW2
+     cd "D:/someweirdwebforV3rm0u1h/MSIS207.R11.CTTT-static_web-v3r" && grep -c "[redacted]" LAB6/HW/log_working.md; git add LAB6/HW/log_working.md && git commit -q -m "docs(lab6-hw): working log for HW1-HW2
      
      Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git fetch -q && git push -q origin main 2>&1 | tail -2; git status -sb | head -1; git log --oneline -1
 
