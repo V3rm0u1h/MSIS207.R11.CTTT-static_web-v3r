@@ -1,0 +1,36 @@
+{
+  "name": "lab6-hw4-signed-media-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev:stack": "node src/scripts/devStack.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "cloudinary": "^2.12.1",
+    "express": "^5.1.0",
+    "firebase-admin": "^14.7.0",
+    "helmet": "^8.1.0",
+    "mongoose": "^8.24.0",
+    "pusher": "^5.3.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "file-type": "^22.4.0",
+    "image-size": "^2.4.0",
+    "mongodb-memory-server": "^11.4.0",
+    "multer": "^2.5.0",
+    "supertest": "^7.1.0",
+    "typescript": "~6.0",
+    "vitest": "^5.0.5",
+    "ws": "^8.23.1"
+  }
+}
