@@ -6,3 +6,4 @@ reports/*.html
 .env
 .env.local
 .env.*.local
+dist-e2e

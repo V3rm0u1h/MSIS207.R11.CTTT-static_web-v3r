@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/react';
 import type { Metric } from 'web-vitals';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { initObservability, isWithinBudget, trackCoreWebVitals, vitalUnit } from './observability';
+import { initObservability, isWithinBudget, TRACE_PROPAGATION_TARGETS, trackCoreWebVitals, vitalUnit } from './observability';
 
 /** Fictional DSN; the capture transport below means nothing ever leaves the test process. */
 const TEST_DSN = 'https://publickey@o0.ingest.example.invalid/1';
@@ -95,8 +95,21 @@ describe('trackCoreWebVitals', () => {
     trackCoreWebVitals(metric('INP', 260, 'needs-improvement'));
     await Sentry.flush(2000);
     const span = spans().find((sp) => sp.name === 'web-vital INP');
-    expect(attr(span, 'web_vital.within_budget')).toBe(false);
-    expect(attr(span, 'web_vital.rating')).toBe('needs-improvement');
+    expect(attr(span, 'web_vital.inp.within_budget')).toBe(false);
+    expect(attr(span, 'web_vital.inp.rating')).toBe('needs-improvement');
+  });
+
+  it('LCP, INP and CLS on the same pageload span keep separate verdicts (no overwrite)', async () => {
+    initObservability({ dsn: TEST_DSN, transport: sink.transport, integrations: [] });
+    Sentry.startSpan({ name: 'pageload /', op: 'pageload' }, () => {
+      trackCoreWebVitals(metric('LCP', 3100, 'poor'));
+      trackCoreWebVitals(metric('INP', 80));
+      trackCoreWebVitals(metric('CLS', 0.02));
+    });
+    await Sentry.flush(2000);
+    const page = spans().find((sp) => sp.name === 'pageload /');
+    expect([attr(page, 'web_vital.lcp.within_budget'), attr(page, 'web_vital.inp.within_budget'), attr(page, 'web_vital.cls.within_budget')]).toEqual([false, true, true]);
+    expect([attr(page, 'browser.web_vital.lcp.value'), attr(page, 'browser.web_vital.inp.value'), attr(page, 'browser.web_vital.cls.value')]).toEqual([3100, 80, 0.02]);
   });
 
   it.each([
@@ -138,5 +151,15 @@ describe('initObservability', () => {
     Sentry.captureException(new Error('standings render failed'));
     await Sentry.flush(2000);
     expect(events()[0]?.exception?.values?.[0]?.value).toBe('standings render failed');
+  });
+});
+
+describe('trace propagation targets (the browser-level check is in e2e/observability.spec.ts)', () => {
+  const allowed = (url: string) => TRACE_PROPAGATION_TARGETS.some((re) => re.test(url));
+  it.each(['https://api.s3t-lab6.uit.edu.vn', 'https://api.s3t-lab6.uit.edu.vn/v1/standings', 'https://api.s3t-lab6.uit.edu.vn:8443/x?y=1', 'http://localhost:5261/api', 'http://localhost'])('allows %s', (url) => {
+    expect(allowed(url)).toBe(true);
+  });
+  it.each(['https://api.s3t-lab6.uit.edu.vn.attacker.example/collect', 'https://localhost.attacker.example/', 'https://tracker.example/pixel?next=localhost', 'http://api.s3t-lab6.uit.edu.vn/v1', 'https://evil.example/https://api.s3t-lab6.uit.edu.vn'])('refuses %s', (url) => {
+    expect(allowed(url)).toBe(false);
   });
 });

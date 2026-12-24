@@ -5,7 +5,15 @@ import { onCLS, onINP, onLCP, type Metric } from 'web-vitals';
 export const WEB_VITAL_BUDGETS = { LCP: 2500, INP: 200, CLS: 0.1 } as const;
 export type BudgetedVital = keyof typeof WEB_VITAL_BUDGETS;
 
-export const TRACE_PROPAGATION_TARGETS: Array<string | RegExp> = ['localhost', /^https:\/\/api\.s3t-lab6\.uit\.edu\.vn/];
+/**
+ * Where `sentry-trace` / `baggage` headers may go. Sentry matches a *string*
+ * target as a substring and a RegExp as written, so the contract's
+ * `['localhost', /^https:\/\/api\.s3t-lab6\.uit\.edu\.vn/]` also matched
+ * `https://api.s3t-lab6.uit.edu.vn.attacker.example`, `https://localhost.attacker.example`
+ * and any URL containing "localhost" in its query. Both targets are anchored at the
+ * end of the host here.
+ */
+export const TRACE_PROPAGATION_TARGETS: RegExp[] = [/^https?:\/\/localhost(?::\d+)?(?:[/?#]|$)/, /^https:\/\/api\.s3t-lab6\.uit\.edu\.vn(?::\d+)?(?:[/?#]|$)/];
 
 const isBudgeted = (name: string): name is BudgetedVital => name in WEB_VITAL_BUDGETS;
 
@@ -54,20 +62,23 @@ export function trackCoreWebVitals(metric: Metric): void {
   const unit = vitalUnit(metric.name);
   const budget = isBudgeted(metric.name) ? WEB_VITAL_BUDGETS[metric.name] : undefined;
   const withinBudget = budget === undefined ? undefined : metric.value < budget;
+  // Namespaced per vital: LCP, INP and CLS can all land on the same pageload span,
+  // and shared keys (web_vital.rating, …) would keep only the last one.
+  const key = metric.name.toLowerCase();
   const attributes = {
-    'web_vital.name': metric.name,
-    'web_vital.rating': metric.rating,
-    'web_vital.id': metric.id,
-    ...(withinBudget === undefined ? {} : { 'web_vital.within_budget': withinBudget }),
+    [`browser.web_vital.${key}.value`]: metric.value,
+    [`web_vital.${key}.rating`]: metric.rating,
+    [`web_vital.${key}.id`]: metric.id,
+    ...(withinBudget === undefined ? {} : { [`web_vital.${key}.within_budget`]: withinBudget }),
   };
 
   const record = (span: Sentry.Span) => {
     Sentry.setMeasurement(metric.name, metric.value, unit, span);
-    Sentry.getRootSpan(span).setAttributes({ ...attributes, [`browser.web_vital.${metric.name.toLowerCase()}.value`]: metric.value });
+    Sentry.getRootSpan(span).setAttributes(attributes);
   };
   const active = Sentry.getActiveSpan();
   if (active) record(active);
-  else Sentry.startSpan({ name: `web-vital ${metric.name}`, op: `ui.webvital.${metric.name.toLowerCase()}`, attributes }, record);
+  else Sentry.startSpan({ name: `web-vital ${metric.name}`, op: `ui.webvital.${key}`, attributes }, record);
 
   if (budget !== undefined && withinBudget === false) {
     const shown = unit === 'millisecond' ? `${Math.round(metric.value)} ms` : metric.value.toFixed(3);
@@ -83,6 +94,8 @@ export function trackCoreWebVitals(metric: Metric): void {
 /** Wires the three HW6 Core Web Vitals to Sentry. */
 export function startWebVitals(report: (metric: Metric) => void = trackCoreWebVitals): void {
   onLCP(report);
-  onINP(report);
+  // web-vitals ignores interactions under 40 ms by default, so a fast app may report no INP
+  // at all. 16 ms (the Event Timing minimum) makes every painted interaction count toward INP.
+  onINP(report, { durationThreshold: 16 });
   onCLS(report);
 }
