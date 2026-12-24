@@ -23,7 +23,8 @@ const isTest = (f: string) => /\.test\.tsx?$/.test(f) || f.includes(`${sep}test$
 const clientFiles = walk(join(ROOT, 'src')).filter((f) => /\.(tsx?|css)$/.test(f) && !isTest(f));
 const serverFiles = walk(join(ROOT, 'server')).filter((f) => /\.ts$/.test(f) && !isTest(f));
 const client = clientFiles.map((f) => ({ file: relative(ROOT, f), text: code(f) }));
-const all = [...client, ...serverFiles.map((f) => ({ file: relative(ROOT, f), text: code(f) }))];
+const toolFiles = ['mcp-audit-server', 'agent', 'scripts'].flatMap((d) => walk(join(ROOT, d))).filter((f) => /\.ts$/.test(f) && !isTest(f) && !f.endsWith('testkit.ts'));
+const all = [...client, ...[...serverFiles, ...toolFiles].map((f) => ({ file: relative(ROOT, f), text: code(f) }))];
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const offenders = (list: typeof all, pattern: RegExp) => list.filter((s) => pattern.test(s.text)).map((s) => s.file);
 
@@ -42,7 +43,10 @@ describe('Project rules (LAB6/HW/Project_Rule.md)', () => {
   });
 
   it('Rule 3: no innerHTML / dangerouslySetInnerHTML', () => {
-    expect(offenders(all, /innerHTML|dangerouslySetInnerHTML|outerHTML|insertAdjacentHTML|document\.write/)).toEqual([]);
+    // Regex literals (a guard's own pattern) and prose strings (a tool description) are not sinks;
+    // a quoted property name such as el['innerHTML'] has no spaces, so it is still caught.
+    const sinkCode = all.map((f) => ({ ...f, text: f.text.replace(/\/(?:\\.|[^/\n*])(?:\\.|[^/\n])*\/[dgimsuy]*/g, '').replace(/'[^'\n]* [^'\n]*'/g, "''") }));
+    expect(offenders(sinkCode, /innerHTML|dangerouslySetInnerHTML|outerHTML|insertAdjacentHTML|document\.write/)).toEqual([]);
   });
 
   it('Rule 4: one-way mounting (single createRoot, no imperative DOM insertion, keyed lists)', () => {
@@ -53,6 +57,18 @@ describe('Project rules (LAB6/HW/Project_Rule.md)', () => {
         expect(m[3], `${file}: <${m[2]}> in .map without key`).toMatch(/\bkey=/);
       }
     }
+  });
+});
+
+describe('MCP server and agent are inside the rule scan', () => {
+  it('covers the audit server, the agent and the scripts', () => {
+    for (const f of ['mcp-audit-server/src/server.ts', 'mcp-audit-server/src/index.ts', 'agent/qaAgent.ts', 'agent/mcpTools.ts', 'scripts/lighthouse.ts']) {
+      expect(all.map((s) => s.file.split(sep).join('/'))).toContain(f);
+    }
+  });
+
+  it('stdout belongs to JSON-RPC: no process.stdout in the MCP server', () => {
+    expect(offenders(all.filter((s) => s.file.startsWith('mcp-audit-server')), /process\.stdout/)).toEqual([]);
   });
 });
 
@@ -73,7 +89,8 @@ describe('Sprint 1 contract', () => {
   });
 
   it('app code has no console.log and no clickable non-button elements', () => {
-    expect(offenders(all, /console\.log/)).toEqual([]);
+    // The MCP stdio entry re-points console.log at stderr; that assignment is the only allowed mention.
+    expect(offenders(all.map((s) => ({ ...s, text: s.text.replace(/console\.(log|info|debug) = toStderr;/g, '') })), /console\.log/)).toEqual([]);
     expect(offenders(client, /<(?:div|span|li|p|article|section|tr|td)\b[^>]*\bonClick=/)).toEqual([]);
   });
 });

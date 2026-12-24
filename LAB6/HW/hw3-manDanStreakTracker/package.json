@@ -17,7 +17,12 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "mcp:stdio": "tsx mcp-audit-server/src/index.ts",
+    "mcp:http": "tsx mcp-audit-server/src/serveHttp.ts",
+    "agent:qa": "tsx agent/cli.ts",
+    "lighthouse": "tsx scripts/lighthouse.ts",
+    "api": "tsx server/scripts/serve.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.128",

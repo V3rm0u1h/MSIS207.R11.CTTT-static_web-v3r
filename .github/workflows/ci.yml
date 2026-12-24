@@ -1,0 +1,85 @@
+# LAB6 HW3: Man Dan FC Streak Tracker CI (tsc, ESLint, Vitest, Playwright, Lighthouse).
+# Runs on every pull request, as HW3 requires, and on pushes to main that touch
+# the HW3 project. Every step runs inside LAB6/HW/hw3-manDanStreakTracker, so the
+# workflow never builds or changes another lab.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'LAB6/HW/hw3-manDanStreakTracker/**'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: LAB6/HW/hw3-manDanStreakTracker
+
+env:
+  CI: 'true'
+  E2E_BROWSER: chrome # preinstalled on ubuntu runners: no browser download
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: LAB6/HW/hw3-manDanStreakTracker/package-lock.json
+      - run: npm ci
+      - name: 1. Static type checking (tsc --noEmit)
+        run: npm run typecheck
+      - name: 2. ESLint (zero warnings)
+        run: npm run lint
+      - name: 3. Vitest (streak-edge regressions, API, MCP server, agent governance)
+        run: npm run test
+      - name: Static build + Lighthouse accessibility >= 95
+        run: npm run build:static && npm run lighthouse
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: LAB6/HW/hw3-manDanStreakTracker/reports/lighthouse-*.json
+          if-no-files-found: ignore
+
+  e2e:
+    # 4. Headless Playwright on the local stack: Auth Emulator (Java), in-memory
+    # MongoDB, local Pusher, local S3/R2 store and local Sentry ingest.
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: LAB6/HW/hw3-manDanStreakTracker/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: 4. Playwright E2E (headless)
+        run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            LAB6/HW/hw3-manDanStreakTracker/playwright-report
+            LAB6/HW/hw3-manDanStreakTracker/test-results
+          if-no-files-found: ignore
